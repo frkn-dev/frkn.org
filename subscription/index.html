@@ -2434,18 +2434,6 @@
         cursor: pointer;
       }
 
-      .plan-pack-select {
-        padding: 10px 8px;
-        min-height: 40px;
-        border-radius: 10px;
-        border: 1px solid var(--border);
-        background: rgba(255, 255, 255, 0.04);
-        color: var(--text);
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
-      }
-
       .plan-reason {
         font-size: 12px;
         color: var(--muted);
@@ -4140,6 +4128,22 @@
             <h3 class="router-peers-title">Созданные конфиги</h3>
             <div id="routerPeers"></div>
           </div>
+
+          <!-- The mihomo/Clash feed is not a router .conf: it carries every node
+               and works as a proxy-provider or a ready rule-based config. It is
+               built from the subscription itself, so it works for accounts whose
+               peer plane is not available yet. -->
+          <div class="mihomo-hint" id="routerMihomo">
+            <div class="mihomo-hint-title">mihomo / Clash</div>
+            <div class="small">
+              Одна ссылка на все серверы, включая AmneziaWG. Вставь её в mihomo
+              как <code>proxy-provider</code> — узлы подтянутся сами; как готовый
+              конфиг тоже работает, внутри <code>mode: rule</code>.
+            </div>
+            <button type="button" class="btn-copy" id="routerMihomoCopy">
+              Копировать ссылку
+            </button>
+          </div>
         </div>
       </div>
 
@@ -4415,7 +4419,7 @@
     <script src="/scripts/selfhosted-users.js?v=1"></script>
     <script src="/scripts/i18n.js?v=2"></script>
     <script src="/scripts/containers.js?v=3"></script>
-    <script src="/scripts/cabinet-plans.js?v=4"></script>
+    <script src="/scripts/cabinet-plans.js?v=7"></script>
     <script src="/scripts/agw-envelope.js?v=1"></script>
     <script>
       /* Important update: a full-width line above the status card. Edit the text
@@ -4428,10 +4432,6 @@
       /* Neutral row with the activation-key link, shown when the account has
          no plans at all. */
       const PLANS_FALLBACK = { text: "Купить ключ", url: "/pay" };
-
-      /* Super Duper is not sold from the cabinet yet: its button only says this
-         and never reaches the api. */
-      const SOON = { button: "Купить", note: "Скоро станет доступно" };
 
       /* Traffic pair of the plan rows, taken from plans[] of the subscription
          answer (the same source cabinet-plans.js reads). */
@@ -4507,33 +4507,10 @@
               available;
           }
 
-          const btn = row.querySelector(".plan-buy-btn");
-          if (!btn) return;
-
-          // Active Super Duper: the shared buy handler already renews it.
-          if (row.querySelector(".plan-pill")) {
-            btn.disabled = false;
-            btn.removeAttribute("aria-disabled");
-            btn.removeAttribute("title");
-            return;
-          }
-          if (btn.dataset.soon === "1") return;
-
-          // Unpaid: our own button, so no request ever reaches the api.
-          const fresh = btn.cloneNode(true);
-          fresh.dataset.soon = "1";
-          fresh.disabled = false;
-          fresh.removeAttribute("aria-disabled");
-          fresh.removeAttribute("title");
-          fresh.textContent = SOON.button;
-          fresh.addEventListener("click", () => {
-            const note = row.querySelector(".plan-note");
-            if (note) note.textContent = SOON.note;
-          });
-          btn.replaceWith(fresh);
-
-          const reason = row.querySelector(".plan-reason");
-          if (reason) reason.remove();
+          // The buy button is left exactly as cabinet-plans.js drew it: an
+          // unpaid Super Duper opens the package dialog, an active one tops the
+          // traffic up through the same dialog. Overriding it here is what made
+          // the row dead («Скоро станет доступно») and what hid the price.
         });
 
         // No plan rows at all: the block would look broken, so offer the key.
@@ -5553,7 +5530,16 @@
             }
             const rows = card.querySelectorAll(".shs-row").length;
             const ctaGroup = ctaRow || cta;
-            if (rows > 0) {
+            // The card is hidden with `display:none !important` while the account
+            // has no own node (`shs-off`), and it is hidden outright when the
+            // stats call fails. A button moved inside it disappears with it, so
+            // the decision is made by the card's own visibility, not by the row
+            // count: the router CTA has nothing to do with own nodes.
+            const cardShown =
+              !card.classList.contains("shs-off") &&
+              !card.classList.contains("hidden") &&
+              getComputedStyle(card).display !== "none";
+            if (cardShown && rows > 0) {
               if (ctaGroup.parentElement !== actions) actions.appendChild(ctaGroup);
             } else {
               // No node: the card itself is hidden by the stats script, so the
@@ -5587,6 +5573,8 @@
           card.dataset.ctaWatch = "1";
           new MutationObserver(placeOwnServersCta).observe(card, {
             childList: true,
+            attributes: true,
+            attributeFilter: ["class"],
           });
         }
 
@@ -5632,18 +5620,10 @@
             cta.style.display = "";
           }
 
-            // The install CTA belongs inside the servers card: it acts on the
-            // node listed right above it, not on the page as a whole.
-            let actions = card.querySelector(".shs-card-actions");
-            if (!actions) {
-              actions = document.createElement("div");
-              actions.className = "shs-card-actions";
-              actions.style.cssText = "margin-top:12px;display:flex;justify-content:flex-end";
-              card.appendChild(actions);
-            }
-            if (ctaGroup && ctaGroup.parentElement !== actions) {
-              actions.appendChild(ctaGroup);
-            }
+            // Placement is `placeOwnServersCta`'s job: it knows whether the
+            // card is visible. Moving the row here as well made the outcome
+            // depend on which of two independent requests finished last.
+            placeOwnServersCta();
 
         }
 
@@ -6147,7 +6127,8 @@
           file: "frkn-router.conf",
           defaultName: "router",
           errNoApi: "Не удалось загрузить модуль шифрования — обнови страницу.",
-          errNoServers: "В этом аккаунте нет серверов для роутера.",
+          errNoServers:
+            "Роутер-конфиг пока недоступен для этого аккаунта. Ссылка для mihomo ниже работает уже сейчас.",
           errNetwork: "Нет связи с API — попробуй ещё раз.",
           errGenerate: "Не удалось создать пир",
           errDevices: "Достигнут лимит устройств на подписке — удали лишние в приложении Dopamine.",
@@ -6412,14 +6393,20 @@
             regionSel.innerHTML = "<option>" + T.loading + "</option>";
             nodeSel.innerHTML = "";
           }
+          wireRouterMihomo();
           try {
             if (!cards) {
               await loadCards();
               if (!cards.length) {
                 setError(T.errNoServers);
                 regionSel.innerHTML = "";
+                nodeSel.innerHTML = "";
+                // Nothing to build from: leave the button down instead of
+                // inviting a click that must fail.
+                genBtn.disabled = true;
                 return;
               }
+              genBtn.disabled = false;
               fillRegions();
             }
             renderPeers(await loadPeers());
@@ -6430,6 +6417,36 @@
 
         function closeRouterModal() {
           modal.classList.add("hidden");
+        }
+
+        // mihomo/Clash feed for the router modal: one link with every node.
+        // `env=all` is deliberate — a router wants the whole park, not one region,
+        // and the feed is built from the subscription's connections, so it does
+        // not depend on the peer plane being available.
+        function routerMihomoUrl() {
+          const id = getSubId();
+          if (!id) return "";
+          return (
+            API_BASE +
+            "/sub?id=" +
+            encodeURIComponent(id) +
+            "&env=all&proto=Proxy&format=clash"
+          );
+        }
+
+        function wireRouterMihomo() {
+          const btn = document.getElementById("routerMihomoCopy");
+          const box = document.getElementById("routerMihomo");
+          const url = routerMihomoUrl();
+          if (!btn || !box) return;
+          box.hidden = !url;
+          btn.onclick = () => {
+            if (!url) return;
+            const en = (document.documentElement.lang || "ru")
+              .toLowerCase()
+              .startsWith("en");
+            copyText(url, en ? "Link copied" : "Ссылка скопирована!");
+          };
         }
 
         async function generate() {
