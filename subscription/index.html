@@ -3713,9 +3713,9 @@
                   <button
                     type="button"
                     class="secondary-btn topup-btn"
-                    data-gb="10"
+                    data-gb="15"
                   >
-                    +10 ГБ
+                    +15 ГБ
                   </button>
                 </div>
                 <div class="topup-error" id="topupError"></div>
@@ -4377,7 +4377,7 @@
     <script src="/scripts/selfhosted-users.js?v=2"></script>
     <script src="/scripts/i18n.js?v=2"></script>
     <script src="/scripts/containers.js?v=4"></script>
-    <script src="/scripts/cabinet-plans.js?v=7"></script>
+    <script src="/scripts/cabinet-plans.js?v=8"></script>
     <script src="/scripts/agw-envelope.js?v=1"></script>
     <script>
       /* Important update: a full-width line above the status card. Edit the text
@@ -6145,15 +6145,25 @@
 
         const LANG = "ru";
 
+        // Super Duper is a volume pack on its own shard, not a region of the
+        // standard park: a card from it must say so, or «Турция» looks like
+        // another NL/US entry with a different price behind it.
+        function isLiteCard(card) {
+          return String(card.card_id || "").split(":")[0] === "super-duper";
+        }
+
         function cardName(card) {
           const tr = card.pool_translation || {};
-          return tr[LANG] || card.country_name || card.pool || card.card_id;
+          const name =
+            tr[LANG] || card.country_name || card.pool || card.card_id;
+          return isLiteCard(card) ? name + " — Super Duper" : name;
         }
 
         function nodeName(card, node) {
           const ip = String(node.endpoint || "").split(":")[0];
           const cc = node.country || card.country || "";
-          return cc ? cc + " · " + ip : ip;
+          const base = cc ? cc + " · " + ip : ip;
+          return isLiteCard(card) ? base + " — Super Duper" : base;
         }
 
         function usable(card) {
