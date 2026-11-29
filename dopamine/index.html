@@ -739,8 +739,19 @@
         <div class="version-row">
           <div class="version-stack">
             <details class="version-notes">
-              <summary class="version-badge"><b>v4.8.14.192</b> обновлено 26.11.2026</summary>
+              <summary class="version-badge"><b>v4.8.14.199</b> обновлено 29.11.2026</summary>
               <div class="old-pop version-notes-pop">
+                <div class="notes-block">
+                  <div class="notes-ver">4.8.14.199</div>
+                  <div class="notes-plat">Android, iOS, macOS, Linux</div>
+                  <ul>
+                    <li>Форма «Напишите нам» в поддержке теперь действительно отправляется: кнопка больше не уезжает под клавиатуру (она закреплена над ней, рядом появляется «Готово»), а результат отправки виден прямо под кнопкой. На карточке v2 форма раньше молча отвечала ошибкой авторизации.</li>
+                    <li>Список серверов: пилюли протокола заморожены, пока туннель поднят — раньше они переключали карточку без переподключения и показывали неверное состояние. Имя пула больше не обрезается: тип (Premium, Selfhosted) рисуется отдельной маленькой пилюлей.</li>
+                    <li>Карточка сервера: для hysteria2 и vless вместо бессмысленного Amnezia-INI показывается ссылка подключения (Connection Link) для другого клиента.</li>
+                    <li>Ошибка загрузки серверов больше не выдаётся, когда часть подписок загрузилась: сообщение честно говорит «часть серверов не обновилась», а мёртвые идентификаторы подписок отбрасываются вместо запросов по ним.</li>
+                    <li>Активация ключа идёт через новый сценарий с шардами, в мастере импорта появилась кнопка «Продолжить».</li>
+                  </ul>
+                </div>
                 <div class="notes-block">
                   <div class="notes-ver">4.8.14.192</div>
                   <div class="notes-plat">Android, iOS, macOS, Linux, Windows</div>
@@ -1006,10 +1017,10 @@
             <div class="download-name">Android</div>
             <div class="download-hint">
               APK-файл для установки<br />
-4.8.14.192
+4.8.14.199
             </div>
             <a
-              href="/dopamine/frkn-dopamine-4.8.14.192.apk"
+              href="/dopamine/frkn-dopamine-4.8.14.199.apk"
               class="download-btn"
               download
             >
@@ -1040,10 +1051,10 @@
             <div class="download-name">ТВ и старые Android</div>
             <div class="download-hint">
               сборка 32-bit<br />
-              4.8.14.192
+              4.8.14.199
             </div>
             <a
-              href="/dopamine/frkn-dopamine-4.8.14.192-armeabi-v7a.apk"
+              href="/dopamine/frkn-dopamine-4.8.14.199-armeabi-v7a.apk"
               class="download-btn"
               download
             >
@@ -1060,7 +1071,7 @@
               </svg>
             </div>
             <div class="download-name">iOS</div>
-            <div class="download-hint">Бета через TestFlight<br />4.8.14.192</div>
+            <div class="download-hint">Бета через TestFlight<br />4.8.14.199</div>
             <a
               href="https://testflight.apple.com/join/g64p8p4h"
               target="_blank"
@@ -1083,11 +1094,11 @@
             <div class="download-hint">
               Установщик <br />
               .msi<br />
-4.8.14.192
+4.8.14.199
             </div>
 
             <a
-              href="/dopamine/Dopamine-4.8.192-win64.msi"
+              href="/dopamine/Dopamine-4.8.199-win64.msi"
               class="download-btn"
               download
             >
@@ -1104,17 +1115,17 @@
               </svg>
             </div>
             <div class="download-name">macOS</div>
-            <div class="download-hint">Установщик <br />.pkg<br />4.8.14.192</div>
+            <div class="download-hint">Установщик <br />.pkg<br />4.8.14.199</div>
             <div class="download-btn-row">
               <a
-                href="/dopamine/Dopamine-arm64-4.8.14.192.pkg"
+                href="/dopamine/Dopamine-arm64-4.8.14.199.pkg"
                 class="download-btn"
                 download
               >
                 Apple
               </a>
               <a
-                href="/dopamine/Dopamine-intel-4.8.14.192.pkg"
+                href="/dopamine/Dopamine-intel-4.8.14.199.pkg"
                 class="download-btn"
                 download
               >
@@ -1132,9 +1143,9 @@
               </svg>
             </div>
             <div class="download-name">Linux</div>
-            <div class="download-hint">Установщик <br />.bin (x64)<br />4.8.14.192</div>
+            <div class="download-hint">Установщик <br />.bin (x64)<br />4.8.14.199</div>
             <a
-              href="/dopamine/Dopamine-4.8.14.192-linux-x64.bin"
+              href="/dopamine/Dopamine-4.8.14.199-linux-x64.bin"
               class="download-btn"
               download
             >

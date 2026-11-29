@@ -739,8 +739,19 @@
         <div class="version-row">
           <div class="version-stack">
             <details class="version-notes">
-              <summary class="version-badge"><b>v4.8.14.192</b> updated 26.11.2026</summary>
+              <summary class="version-badge"><b>v4.8.14.199</b> updated 29.11.2026</summary>
               <div class="old-pop version-notes-pop">
+                <div class="notes-block">
+                  <div class="notes-ver">4.8.14.199</div>
+                  <div class="notes-plat">Android, iOS, macOS, Linux</div>
+                  <ul>
+                    <li>The “Write to us” support form now actually sends: the button no longer hides under the keyboard (it is pinned above it, with a “Done” button next to it) and the result appears right under the button. On a v2 card the form used to fail silently with an authorisation error.</li>
+                    <li>Server list: protocol pills are frozen while the tunnel is up — they used to switch the card without reconnecting and then show the wrong state. Pool names are no longer truncated: the kind (Premium, Selfhosted) is drawn as a small separate pill.</li>
+                    <li>Server card: for hysteria2 and vless a Connection Link for another client is shown instead of a meaningless Amnezia INI.</li>
+                    <li>A failed server load is no longer reported when part of the list did load: the message says “part of the servers did not refresh”, and dead subscription ids are dropped instead of being queried.</li>
+                    <li>Key activation goes through the new shard flow, and the import wizard has a “Continue” button.</li>
+                  </ul>
+                </div>
                 <div class="notes-block">
                   <div class="notes-ver">4.8.14.192</div>
                   <div class="notes-plat">Android, iOS, macOS, Linux, Windows</div>
@@ -1006,10 +1017,10 @@
             <div class="download-name">Android</div>
             <div class="download-hint">
               APK file for manual install<br />
-4.8.14.192
+4.8.14.199
             </div>
             <a
-              href="/dopamine/frkn-dopamine-4.8.14.192.apk"
+              href="/dopamine/frkn-dopamine-4.8.14.199.apk"
               class="download-btn"
               download
             >
@@ -1040,10 +1051,10 @@
             <div class="download-name">TV and older Android</div>
             <div class="download-hint">
               32-bit build<br />
-              4.8.14.192
+              4.8.14.199
             </div>
             <a
-              href="/dopamine/frkn-dopamine-4.8.14.192-armeabi-v7a.apk"
+              href="/dopamine/frkn-dopamine-4.8.14.199-armeabi-v7a.apk"
               class="download-btn"
               download
             >
@@ -1060,7 +1071,7 @@
               </svg>
             </div>
             <div class="download-name">iOS</div>
-            <div class="download-hint">Beta via TestFlight<br />4.8.14.192</div>
+            <div class="download-hint">Beta via TestFlight<br />4.8.14.199</div>
             <a
               href="https://testflight.apple.com/join/g64p8p4h"
               target="_blank"
@@ -1080,9 +1091,9 @@
               </svg>
             </div>
             <div class="download-name">Windows</div>
-            <div class="download-hint">.msi installer<br />4.8.14.192</div>
+            <div class="download-hint">.msi installer<br />4.8.14.199</div>
             <a
-              href="/dopamine/Dopamine-4.8.192-win64.msi"
+              href="/dopamine/Dopamine-4.8.199-win64.msi"
               class="download-btn"
               download
             >
@@ -1099,17 +1110,17 @@
               </svg>
             </div>
             <div class="download-name">macOS</div>
-            <div class="download-hint">.pkg installer<br />4.8.14.192</div>
+            <div class="download-hint">.pkg installer<br />4.8.14.199</div>
             <div class="download-btn-row">
               <a
-                href="/dopamine/Dopamine-arm64-4.8.14.192.pkg"
+                href="/dopamine/Dopamine-arm64-4.8.14.199.pkg"
                 class="download-btn"
                 download
               >
                 Apple Silicon
               </a>
               <a
-                href="/dopamine/Dopamine-intel-4.8.14.192.pkg"
+                href="/dopamine/Dopamine-intel-4.8.14.199.pkg"
                 class="download-btn"
                 download
               >
@@ -1127,9 +1138,9 @@
               </svg>
             </div>
             <div class="download-name">Linux</div>
-            <div class="download-hint">Installer <br />.bin (x64)<br />4.8.14.192</div>
+            <div class="download-hint">Installer <br />.bin (x64)<br />4.8.14.199</div>
             <a
-              href="/dopamine/Dopamine-4.8.14.192-linux-x64.bin"
+              href="/dopamine/Dopamine-4.8.14.199-linux-x64.bin"
               class="download-btn"
               download
             >
