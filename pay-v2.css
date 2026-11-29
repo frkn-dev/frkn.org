@@ -223,7 +223,10 @@ body.pay-v2 {
 }
 
 .pay-v2 .card-subtitle {
-  min-height: 0;
+  /* Keeps one line of height even when the text is empty: the «3 месяца» card
+     has no subtitle, and collapsing it lifted that card's whole body 15px above
+     its neighbours. 15px is the line box of a populated subtitle here. */
+  min-height: 15px;
   margin-bottom: 6px;
   color: #8b949e;
   font-size: 10px;
@@ -263,23 +266,6 @@ body.pay-v2 {
 .pay-v2 .price-per-day {
   color: #71717a;
   font-size: 10px;
-}
-
-.pay-v2 .unlimited-badge {
-  position: absolute;
-  display: inline-block;
-  top: 14px;
-  right: 14px;
-  left: auto;
-  width: auto;
-  padding: 3px 7px;
-  border-radius: 5px;
-  background: rgba(0, 102, 255, 0.18);
-  color: #7aa7ff;
-  font-size: 8px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  box-shadow: none;
 }
 
 .pay-v2 .buy-button {

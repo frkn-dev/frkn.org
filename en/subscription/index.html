@@ -473,36 +473,6 @@
         color: var(--text);
       }
 
-      .mihomo-hint {
-        margin-top: 14px;
-        padding: 12px 14px;
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        background: var(--card, rgba(255, 255, 255, 0.02));
-      }
-      .mihomo-hint-title {
-        font-weight: 700;
-        margin-bottom: 4px;
-      }
-      .mihomo-hint code {
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 0.92em;
-        opacity: 0.9;
-      }
-      .mihomo-hint .btn-copy {
-        margin-top: 10px;
-        padding: 6px 12px;
-        border-radius: 9px;
-        border: 1px solid var(--border);
-        background: transparent;
-        color: var(--text);
-        cursor: pointer;
-        font-weight: 600;
-      }
-      .mihomo-hint .btn-copy:hover {
-        border-color: var(--accent, #22d3ee);
-      }
-
       .quick-protocol-row {
         display: flex;
         gap: 10px;
@@ -1418,6 +1388,12 @@
 
         .renew-modal-title {
           font-size: 18px;
+        }
+
+        /* The floating status pill covers the bottom-right corner, and the
+           archive action is the last thing in this dialog. */
+        .router-all {
+          margin-bottom: 44px;
         }
       }
 
@@ -2905,6 +2881,12 @@
         margin: 4px 0 10px;
       }
 
+      /* Second, quieter action of the same form: the archive with every node. */
+      .router-all {
+        width: 100%;
+        margin-top: 10px;
+      }
+
       /* The key is unrecoverable — say it in the dialog's own warning colour. */
       .router-warn {
         margin: 0 0 14px;
@@ -4086,6 +4068,9 @@
             <button type="button" class="btn try" id="routerGenerate">
               Generate config
             </button>
+            <button type="button" class="secondary-btn router-all" id="routerAll">
+              Download configs for every server (.zip)
+            </button>
           </div>
 
           <div id="routerResult" class="hidden">
@@ -4112,22 +4097,6 @@
           <div id="routerPeersWrap" class="hidden">
             <h3 class="router-peers-title">Created configs</h3>
             <div id="routerPeers"></div>
-          </div>
-
-          <!-- The mihomo/Clash feed is not a router .conf: it carries every node
-               and works as a proxy-provider or a ready rule-based config. It is
-               built from the subscription itself, so it works for accounts whose
-               peer plane is not available yet. -->
-          <div class="mihomo-hint" id="routerMihomo">
-            <div class="mihomo-hint-title">mihomo / Clash</div>
-            <div class="small">
-              One link for every server, AmneziaWG included. Paste it into mihomo
-              as a <code>proxy-provider</code> — the nodes appear automatically;
-              it also works as a ready config, it carries <code>mode: rule</code>.
-            </div>
-            <button type="button" class="btn-copy" id="routerMihomoCopy">
-              Copy link
-            </button>
           </div>
         </div>
       </div>
@@ -4214,17 +4183,6 @@
                 — they work more stably and faster in most cases.
               </p>
               <div id="protocol-options" class="protocol-grid"></div>
-              <div id="mihomo-hint" class="mihomo-hint" hidden>
-                <div class="mihomo-hint-title">mihomo / Clash</div>
-                <div class="small">
-                  Paste this link into mihomo as a <code>proxy-provider</code> —
-                  every node, AmneziaWG included, appears automatically. It also
-                  works as a ready config: it carries <code>mode: rule</code>.
-                </div>
-                <button type="button" class="btn-copy" id="mihomo-copy">
-                  Copy link
-                </button>
-              </div>
               <div class="step-hint">
                 If unsure, choose AmneziaWG or Hysteria2. Other protocols are
                 for special cases.
@@ -6041,6 +5999,9 @@
           name: "Name",
           namePh: "Home router",
           generate: "Generate config",
+          allBtn: "Download configs for every server (.zip)",
+          allProgress: "Building configs… {i}/{n}",
+          allDone: "Done: {n} configs in the archive",
           loading: "Loading…",
           download: "Download .conf",
           copy: "Copy",
@@ -6053,7 +6014,7 @@
           defaultName: "router",
           errNoApi: "The crypto module failed to load — reload the page.",
           errNoServers:
-            "A router config is not available for this account yet. The mihomo link below already works.",
+            "A router config is not available for this account yet.",
           errNetwork: "No connection to the API — try again.",
           errGenerate: "Could not create the peer",
           errDevices: "Device limit reached — remove extra devices in the Dopamine app.",
@@ -6318,7 +6279,6 @@
             regionSel.innerHTML = "<option>" + T.loading + "</option>";
             nodeSel.innerHTML = "";
           }
-          wireRouterMihomo();
           try {
             if (!cards) {
               await loadCards();
@@ -6344,34 +6304,119 @@
           modal.classList.add("hidden");
         }
 
-        // mihomo/Clash feed for the router modal: one link with every node.
-        // `env=all` is deliberate — a router wants the whole park, not one region,
-        // and the feed is built from the subscription's connections, so it does
-        // not depend on the peer plane being available.
-        function routerMihomoUrl() {
-          const id = getSubId();
-          if (!id) return "";
-          return (
-            API_BASE +
-            "/sub?id=" +
-            encodeURIComponent(id) +
-            "&env=all&proto=Proxy&format=clash"
-          );
+        // One archive with a config for every node of the park.
+        //
+        // The peer plane is per (env, pool): one key and one address are
+        // replicated to every node of the pool, so this mints one peer per
+        // card and writes one .conf per node from the same key. A fresh
+        // keypair per card keeps each key under the per-device tunnel cap
+        // (three live tunnels per public key), which one shared keypair would
+        // blow past as soon as the account holds more than three pools.
+        async function generateAll() {
+          const btnAll = document.getElementById("routerAll");
+          if (!btnAll || btnAll.disabled) return;
+          const label0 = btnAll.textContent;
+          btnAll.disabled = true;
+          setError("");
+          try {
+            if (!cards) await loadCards();
+            if (!cards || !cards.length) {
+              setError(T.errNoServers);
+              return;
+            }
+            const uid = deviceUid();
+            const subId = getSubId();
+            await dropAllBatch(subId, uid);
+            const entries = [];
+            const total = cards.length;
+            for (let i = 0; i < total; i++) {
+              btnAll.textContent = T.allProgress
+                .replace("{i}", String(i + 1))
+                .replace("{n}", String(total));
+              const card = cards[i];
+              const keys = window.FRKN_AGW.wgKeypair();
+              // The label is unique per device, and the same pool name can
+              // appear in two shards, so it is built from the card id.
+              const base =
+                ("all-" + String(card.card_id || "pool"))
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]+/g, "-")
+                  .replace(/^-+|-+$/g, "")
+                  .slice(0, 28) || "all-pool";
+              let r = null;
+              for (let attempt = 0; attempt < 6; attempt++) {
+                const label = attempt === 0 ? base : base + "-" + (attempt + 1);
+                r = await window.FRKN_AGW.post(
+                  API_BASE,
+                  "/v1/peers",
+                  {
+                    subscription_id: subId,
+                    device_uid: uid,
+                    device_name: "web-router",
+                    card_id: card.card_id,
+                    public_key: keys.publicKey,
+                    label: label,
+                  },
+                  PEM,
+                );
+                const code =
+                  (r.body && r.body.response && r.body.response.error) || "";
+                if (r.status === 200 || code !== "conflict") break;
+              }
+              if (!r || r.status !== 200) {
+                // One refused pool must not cost the other configs.
+                continue;
+              }
+              const address =
+                (r.body.response && r.body.response.peer && r.body.response.peer.address) || "";
+              (card.nodes || [])
+                .filter((n) => n && n.server_public_key && n.endpoint)
+                .forEach((node) => {
+                  const ip = String(node.endpoint).split(":")[0];
+                  const cc = String(card.country || card.pool || "node").toUpperCase();
+                  const env = String(card.env || "").trim();
+                  entries.push({
+                    name: (env ? env + "-" : "") + cc + "-" + ip + ".conf",
+                    content: buildConf(card, node, address, keys.privateKey),
+                  });
+                });
+            }
+            if (!entries.length) {
+              setError(T.errGenerate);
+              return;
+            }
+            downloadZip(entries, "frkn-router-configs.zip");
+            showToast(T.allDone.replace("{n}", String(entries.length)));
+          } catch (e) {
+            setError(T.errNetwork);
+          } finally {
+            btnAll.disabled = false;
+            btnAll.textContent = label0;
+          }
         }
 
-        function wireRouterMihomo() {
-          const btn = document.getElementById("routerMihomoCopy");
-          const box = document.getElementById("routerMihomo");
-          const url = routerMihomoUrl();
-          if (!btn || !box) return;
-          box.hidden = !url;
-          btn.onclick = () => {
-            if (!url) return;
-            const en = (document.documentElement.lang || "ru")
-              .toLowerCase()
-              .startsWith("en");
-            copyText(url, en ? "Link copied" : "Ссылка скопирована!");
-          };
+        // A previous archive run leaves peers whose private keys are gone with
+        // the download: those tunnels can never come up, so drop them first.
+        async function dropAllBatch(subId, uid) {
+          try {
+            const list = await window.FRKN_AGW.post(
+              API_BASE,
+              "/v1/peers/list",
+              { subscription_id: subId, device_uid: uid },
+              PEM,
+            );
+            const peers =
+              (list.body && list.body.response && list.body.response.peers) || [];
+            for (const p of peers) {
+              if (p.revoked_at || !String(p.label || "").startsWith("all-")) continue;
+              await window.FRKN_AGW.post(
+                API_BASE,
+                "/v1/peers/delete",
+                { subscription_id: subId, device_uid: uid, peer_id: p.peer_id },
+                PEM,
+              );
+            }
+          } catch (e) {}
         }
 
         async function generate() {
@@ -6436,7 +6481,11 @@
               ".conf";
             formEl.classList.add("hidden");
             resultEl.classList.remove("hidden");
-            renderPeers(await loadPeers());
+            // The config is already built and shown: a failed refresh of the
+            // list must not paint an error over a successful result.
+            try {
+              renderPeers(await loadPeers());
+            } catch (e) {}
           } catch (e) {
             setError(T.errNetwork);
           } finally {
@@ -6485,6 +6534,7 @@
         });
         regionSel.addEventListener("change", fillNodes);
         genBtn.addEventListener("click", generate);
+        document.getElementById("routerAll").addEventListener("click", generateAll);
         document.getElementById("routerDownload").addEventListener("click", downloadConf);
         document.getElementById("routerCopy").addEventListener("click", copyConf);
         document.getElementById("routerQr").addEventListener("click", qrConf);
@@ -6912,28 +6962,6 @@
         }
       }
 
-      function renderMihomoHint() {
-        const opts = document.getElementById("protocol-options");
-        if (!opts) return;
-        let box = document.getElementById("mihomo-hint");
-        if (!box) return;
-        opts.insertAdjacentElement("afterend", box);
-        const id = (currentConnectionContext && currentConnectionContext.id) || getSubId();
-        if (!id) {
-          box.hidden = true;
-          return;
-        }
-        // mihomo users want every node in one feed, not one region:
-        const env = "all";
-        const url = `${API_BASE}/sub?id=${encodeURIComponent(id)}&env=${env}&proto=Proxy&format=clash`;
-        box.hidden = false;
-        box.dataset.url = url;
-        const btn = document.getElementById("mihomo-copy");
-        if (btn) {
-          btn.onclick = () => copyText(url, "Link copied!");
-        }
-      }
-
       function renderProtocolStep() {
         const step = document.getElementById("protocol-step");
         const options = document.getElementById("protocol-options");
@@ -6981,8 +7009,6 @@
         );
 
         options.innerHTML = "";
-
-        renderMihomoHint();
 
         protocols.forEach((p) => {
           const card = document.createElement("button");

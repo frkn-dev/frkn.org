@@ -19,12 +19,14 @@
 
   var PLAN_GATEWAY_READY = true;
 
-  /* Traffic packages sold for Super Duper: the small steps of the `/pay`
-   * lite keys plus the bulk packs. The gateway prices each of them from its
-   * `[[app.plans]] kind = "lite"` rows — a package missing there is refused
-   * at checkout, so this list and the gateway config must move together.
+  /* Traffic packages sold for Super Duper: the same ladder as the `/pay` key
+   * catalog. The gateway prices each of them from its
+   * `[[app.plans]] kind = "lite"` rows — a package missing there is refused at
+   * checkout, so this list and the gateway config must move together.
+   * 300/500 GB were retired: at 567/667 ₽ they cost less than two months of
+   * unlimited, which cannibalised the subscription.
    * The price is never shown here — the gateway owns it. */
-  var LITE_PACKAGES = [1, 5, 10, 50, 100, 300, 500];
+  var LITE_PACKAGES = [1, 5, 10, 50, 100];
 
   var LANG =
     (document.documentElement.lang || "ru").toLowerCase().indexOf("en") === 0
@@ -56,6 +58,14 @@
       sbp: "СБП",
       package: "Пакет",
       gbShort: "ГБ",
+      liteTitle: "Super Duper — трафик",
+      liteSubtitle:
+        "Выберите пакет трафика. Оплата картой, СБП или криптой.",
+      liteNow: "Сейчас",
+      liteNotConnected: "не подключён",
+      litePay: "Оплатить",
+      litePayWait: "Создаём платёж…",
+      liteClose: "Закрыть",
       units: ["Б", "КБ", "МБ", "ГБ", "ТБ"],
       locale: "ru-RU",
     },
@@ -65,6 +75,7 @@
       activePill: "active",
       notConnected: "not connected",
       comingSoon: "Coming soon",
+      liteByVolume: "Покупается объёмом трафика",
       traffic: "Traffic",
       unlimited: "unlimited",
       addMore: "Add more",
@@ -74,6 +85,7 @@
       soon: "Soon",
       soonNote: "Checkout for this plan is not live yet — soon.",
       noServersLite: "Super Duper is coming soon — servers are being prepared",
+      liteByVolume: "Sold by traffic volume",
       noServers: "No free servers for this plan right now. Try again later.",
       notSold: "This plan is not on sale right now",
       renewHint: "Standard renewal opens in the payment dialog",
@@ -82,6 +94,13 @@
       sbp: "SBP",
       package: "Package",
       gbShort: "GB",
+      liteTitle: "Super Duper — traffic",
+      liteSubtitle: "Pick a traffic package. Pay by card, SBP or crypto.",
+      liteNow: "Now",
+      liteNotConnected: "not connected",
+      litePay: "Pay",
+      litePayWait: "Creating payment…",
+      liteClose: "Close",
       units: ["B", "KB", "MB", "GB", "TB"],
       locale: "en-GB",
     },
@@ -122,6 +141,149 @@
     }
     var shown = i === 0 || value >= 10 ? Math.round(value) : value.toFixed(1);
     return shown + " " + T.units[i];
+  }
+
+  /* Super Duper is bought by traffic volume, and volume + price belong in a
+   * dialog, not on the plan row: a price list sitting in the list makes the
+   * cabinet read like a checkout, and the row is a plan list. The dialog borrows
+   * the `.renew-modal` classes of the Standard renewal dialog so the two look
+   * like one product. Prices come from the gateway catalogue through
+   * `plans.js` (`litePlan(gb)` + `money`), so a reprice needs no change here. */
+
+  var liteGb = 5; // 5 GB — the everyday middle
+
+  function litePrice(gib) {
+    var plans = window.FRKNPlans;
+    var entry = plans && plans.litePlan ? plans.litePlan(gib) : null;
+    if (entry && entry.price != null && plans.money) return plans.money(entry.price);
+    return null;
+  }
+
+  /* Styles for the package grid. They live here, not in the page CSS, because
+   * the dialog is built by this script for both languages — duplicating the
+   * block in subscription/index.html and en/subscription/index.html would drift
+   * apart on the first edit. */
+  function ensureLiteStyle() {
+    if (document.getElementById("lite-modal-style")) return;
+    var style = document.createElement("style");
+    style.id = "lite-modal-style";
+    style.textContent =
+      // Five packages must sit in one row on a desktop dialog: at 84px minimum
+      // the widest of them (100 GB · 750 ₽) still fits without wrapping.
+      ".lite-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px;margin:16px 0}" +
+      ".lite-pack{padding:13px 6px;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,.03);color:var(--text);font:inherit;font-size:13px;text-align:center;cursor:pointer;transition:all .15s ease}" +
+      ".lite-pack:hover{border-color:#5b7cfa}" +
+      ".lite-pack.active{border-color:#5b7cfa;background:rgba(91,124,250,.16);color:#fff;font-weight:700}" +
+      ".lite-now{font-size:13px;color:var(--muted);margin-bottom:2px}";
+    document.head.appendChild(style);
+  }
+
+  function closeLiteDialog() {
+    var node = document.getElementById("lite-modal");
+    if (node) node.remove();
+  }
+
+  /* ctx: { plan, subId, note, reasonEl } — note/reasonEl are where a refusal is
+   * written, same place the row would have put it. */
+  function openLiteDialog(ctx) {
+    closeLiteDialog();
+    ensureLiteStyle();
+
+    var wrap = el("div", "renew-modal");
+    wrap.id = "lite-modal";
+    var content = el("div", "renew-modal-content");
+    content.style.maxWidth = "520px";
+
+    var close = el("button", "renew-modal-close", "\u00d7");
+    close.type = "button";
+    close.setAttribute("aria-label", T.liteClose);
+
+    var title = el("h2", "renew-modal-title", T.liteTitle);
+    var sub = el("p", "renew-modal-subtitle", T.liteSubtitle);
+
+    // What the account holds right now: the reason to buy more, or the honest
+    // "nothing yet" instead of a zero traffic bar.
+    var now = el("div", "lite-now");
+    now.textContent =
+      T.liteNow +
+      ": " +
+      (ctx.plan.active
+        ? fmtBytes(ctx.plan.traffic_used) +
+          " / " +
+          (ctx.plan.traffic_limit == null
+            ? T.unlimited
+            : fmtBytes(ctx.plan.traffic_limit))
+        : T.liteNotConnected);
+
+    var grid = el("div", "lite-grid");
+    var payBtn = el("button", "action-btn primary", T.litePay);
+    payBtn.type = "button";
+    payBtn.style.width = "100%";
+    var error = el("div", "renew-error");
+
+    var buttons = {};
+    function paintPrices() {
+      LITE_PACKAGES.forEach(function (gib) {
+        var b = buttons[gib];
+        if (!b) return;
+        var price = litePrice(gib);
+        b.textContent = gib + " " + T.gbShort + (price ? " \u00b7 " + price : "");
+      });
+      var price = litePrice(liteGb);
+      payBtn.textContent = price ? T.litePay + " " + price : T.litePay;
+    }
+    function pick(gib) {
+      liteGb = gib;
+      LITE_PACKAGES.forEach(function (g) {
+        if (buttons[g]) buttons[g].classList.toggle("active", g === gib);
+      });
+      paintPrices();
+    }
+
+    LITE_PACKAGES.forEach(function (gib) {
+      var b = el("button", "lite-pack", gib + " " + T.gbShort);
+      b.type = "button";
+      b.addEventListener("click", function () {
+        pick(gib);
+      });
+      buttons[gib] = b;
+      grid.appendChild(b);
+    });
+
+    content.appendChild(close);
+    content.appendChild(title);
+    content.appendChild(sub);
+    content.appendChild(now);
+    content.appendChild(grid);
+    content.appendChild(payBtn);
+    content.appendChild(error);
+    wrap.appendChild(content);
+
+    function dismiss() {
+      closeLiteDialog();
+      document.removeEventListener("keydown", onKey);
+    }
+    function onKey(e) {
+      if (e.key === "Escape") dismiss();
+    }
+    close.addEventListener("click", dismiss);
+    wrap.addEventListener("click", function (e) {
+      if (e.target === wrap) dismiss();
+    });
+    document.addEventListener("keydown", onKey);
+
+    payBtn.addEventListener("click", function () {
+      if (payBtn.disabled) return;
+      startPurchase(ctx.plan, payBtn, error, ctx.subId, liteGb, ctx.reasonEl);
+    });
+
+    document.body.appendChild(wrap);
+    pick(liteGb);
+    // The catalogue may still be in flight: repaint when it lands.
+    if (window.FRKNPlans && window.FRKNPlans.ready) {
+      window.FRKNPlans.ready.then(paintPrices);
+    }
+    close.focus();
   }
 
   function fmtDate(iso) {
@@ -193,13 +355,15 @@
     }
     body.appendChild(titleRow);
 
-    // A plan that is not on sale yet says so: "не подключён" read as a fault of
-    // the account, while Super Duper is simply not released.
-    var isSoonPlan = String(plan.plan || "").toLowerCase() === "lite"
+    // Super Duper is on sale: «Coming soon» was left over from the days when the
+    // shard had no nodes, and it made a working Buy button look dead. A lite plan
+    // that is not connected says it is bought by volume instead — that is what
+    // the row actually offers.
+    var isLitePlan = String(plan.plan || "").toLowerCase() === "lite"
       || String(plan.plan || "").toLowerCase() === "super-duper";
     var statusText = plan.active
       ? T.activeUntil + " " + fmtDate(plan.expires_at)
-      : (isSoonPlan ? T.comingSoon : T.notConnected);
+      : (isLitePlan ? T.liteByVolume : T.notConnected);
     body.appendChild(el("div", "plan-status", statusText));
 
     var traffic = trafficLine(plan);
@@ -231,21 +395,6 @@
 
     var actions = el("div", "plan-actions");
 
-    // Super Duper is sold by package: the picker sits next to the button and
-    // rides into `/buy`, so the gateway charge matches what the row shows.
-    var packSelect = null;
-    if (PLAN_GATEWAY_READY && plan.plan === "lite" && !reason) {
-      packSelect = el("select", "plan-pack-select");
-      packSelect.setAttribute("aria-label", T.package);
-      LITE_PACKAGES.forEach(function (gib, idx) {
-        var opt = el("option", null, gib + " " + T.gbShort);
-        opt.value = String(gib);
-        if (idx === 1) opt.selected = true; // 5 GB — the everyday middle
-        packSelect.appendChild(opt);
-      });
-      actions.appendChild(packSelect);
-    }
-
     var btn = el("button", "plan-buy-btn");
     btn.type = "button";
     btn.textContent = buttonLabel(plan);
@@ -265,7 +414,14 @@
         openRenewDialog();
         return;
       }
-      startPurchase(plan, btn, note, subId, "platega", reasonEl, packSelect);
+      // Super Duper opens its own dialog instead of jumping to the gateway from
+      // the row: the buyer sees the packages and the price before any money
+      // moves, the same way Standard renewal works.
+      if (plan.plan === "lite") {
+        openLiteDialog({ plan: plan, subId: subId, note: note, reasonEl: reasonEl });
+        return;
+      }
+      startPurchase(plan, btn, note, subId, 0, reasonEl);
     });
     actions.appendChild(btn);
 
@@ -369,7 +525,10 @@
     if (renew) renew.classList.remove("hidden");
   }
 
-  async function startPurchase(plan, btn, note, subId, provider, reasonEl, select) {
+  /* `gib` is the Super Duper package the dialog picked; 0 for every other plan.
+   * The gateway prices that package from its own catalogue, so the charge always
+   * matches the button the buyer pressed. */
+  async function startPurchase(plan, btn, note, subId, gib, reasonEl) {
     note.textContent = "";
     var label = btn.textContent;
     var refused = false;
@@ -378,9 +537,6 @@
     try {
       var buyBody = { plan: plan.plan };
       if (plan.plan === "lite") {
-        // Super Duper is priced by the package: the picker decides what the
-        // gateway charges, so the row cannot buy «some» traffic.
-        var gib = select ? parseInt(select.value, 10) : 0;
         if (!(gib > 0)) {
           note.textContent = T.failed;
           refused = true;
@@ -419,7 +575,7 @@
         }
         return;
       }
-      await pay(payment, provider || "platega");
+      await pay(payment, "platega");
     } catch (e) {
       note.textContent = e && e.message ? e.message : T.failed;
     } finally {

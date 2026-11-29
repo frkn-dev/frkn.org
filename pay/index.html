@@ -124,6 +124,16 @@
         transition: all 0.3s ease;
         position: relative;
         cursor: pointer;
+        /* Cards in a row stretch to the tallest one; flexing the column lets the
+           buy button sit on the bottom edge so the buttons stay on one line even
+           when a card's subtitle or savings line differs. */
+        display: flex;
+        flex-direction: column;
+      }
+      /* pay-v2.css sets .pay-v2 .buy-button { margin-top: 4px } and is loaded
+         after this block, so the override needs one more class to win. */
+      .pay-v2 .price-card .buy-button {
+        margin-top: auto;
       }
       .price-card:hover {
         transform: translateY(-6px);
@@ -233,27 +243,6 @@
         box-shadow: 0 0 36px rgba(91, 124, 250, 0.5);
         transform: translateY(-1px);
       }
-      .feature-list {
-        margin-top: 14px;
-        text-align: left;
-        font-size: 12px;
-        color: var(--text-dim);
-      }
-      .feature-list li {
-        margin: 5px 0;
-        list-style: none;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-      .feature-list li::before {
-        content: "";
-        width: 14px;
-        height: 14px;
-        flex-shrink: 0;
-        background: url("/Images/checkmark.png") center / contain no-repeat;
-        filter: invert(1);
-      }
       .pricing-grid-main {
         /* 3 cards on prod, 4 on beta (one per sold duration) — auto-fit keeps
            a single row either way and never leaves a lone card on its own row. */
@@ -310,23 +299,9 @@
       .price-card.compact .cost {
         font-size: 28px;
       }
-      .price-card.compact .feature-list {
-        display: none;
-      }
       .price-card.compact .buy-button {
         padding: 10px;
         font-size: 14px;
-      }
-      .buy-button.alt {
-        margin-top: 8px;
-        background: transparent;
-        color: var(--text-main);
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        box-shadow: none;
-      }
-      .buy-button.alt:hover {
-        background: rgba(91, 124, 250, 0.12);
-        box-shadow: none;
       }
       @media (max-width: 960px) {
         .pricing-grid-main {
@@ -347,22 +322,63 @@
       .savings-text.regular {
         color: var(--text-dim);
       }
-      .unlimited-badge {
-        position: absolute;
-        top: 12px;
-        right: 12px;
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 1px;
-        background: linear-gradient(135deg, #22d3ee, #0ea5e9);
-        color: #04121a;
-        padding: 4px 10px;
-        border-radius: 999px;
-        box-shadow: 0 0 16px rgba(34, 211, 238, 0.35);
-      }
       .pricing-grid-traffic {
-        grid-template-columns: repeat(4, minmax(180px, 1fr));
+        /* Five packs (1/5/10/50/100 GB): four tracks would leave the last card
+           alone on a second row, so the ladder gets its own count. */
+        grid-template-columns: repeat(5, minmax(150px, 1fr));
         gap: 16px;
+      }
+      .plan-note {
+        /* Same slot as .traffic-note, other tab: what the unlimited plan is. */
+        max-width: 720px;
+        margin: 0 auto 22px;
+        font-size: 13px;
+        line-height: 1.65;
+        color: var(--text-dim);
+        text-align: center;
+      }
+      .plan-features {
+        /* One feature row for the whole grid instead of repeating the same
+           lines inside every card. auto-flow keeps the row even for any count
+           of items — wrapping would drop the last one alone on its own line
+           and read as a layout bug. */
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: max-content;
+        justify-content: center;
+        align-items: start;
+        gap: 8px 30px;
+        max-width: 900px;
+        margin: 0 auto 26px;
+        padding: 0;
+        list-style: none;
+      }
+      .plan-features li {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--text-dim);
+      }
+      .plan-features li::before {
+        content: "";
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+        background: url("/Images/checkmark.png") center / contain no-repeat;
+        filter: invert(1);
+      }
+      .traffic-note {
+        /* Sits right under the «Купить трафик» tab: what the plan is for, in one
+           paragraph, before the buyer reads prices. Hidden together with the
+           section, so no JS is involved. */
+        max-width: 720px;
+        margin: 0 auto 22px;
+        font-size: 13px;
+        line-height: 1.65;
+        color: var(--text-dim);
+        text-align: center;
       }
       .traffic-pricing-note {
         font-size: 11px;
@@ -407,6 +423,16 @@
         border-color: var(--accent);
         color: #fff;
         box-shadow: 0 0 24px rgba(91, 124, 250, 0.35);
+      }
+      @media (max-width: 720px) {
+        .plan-features {
+          grid-auto-flow: row;
+          grid-auto-columns: auto;
+          grid-template-columns: 1fr;
+          justify-items: start;
+          gap: 8px;
+          max-width: 380px;
+        }
       }
       @media (max-width: 960px) {
         .pricing-grid-traffic {
@@ -784,61 +810,58 @@
       }
     </style>
     <link rel="stylesheet" href="/home-v2.css?v=19" />
-    <link rel="stylesheet" href="/pay-v2.css?v=5" />
+    <link rel="stylesheet" href="/pay-v2.css?v=7" />
   </head>
   <body class="home-v2 pay-v2">
     <div class="container">
       <header>
         <div id="logo-container"></div>
       </header>
-      <h1 class="hero-title">Выберите тариф</h1>
-      <p class="subtitle">
-        Купите ключ активации для получения или продления подписки.<br />
-        Уже есть <a href="/info/activation-keys" class="text-link">ключ</a>?
-        <a href="/activate" class="text-link">Активируй его здесь</a>
-      </p>
+      <h1 class="hero-title">Тарифы</h1>
+      <p class="subtitle">Возвращаем интернет таким, каким он должен быть</p>
 
       <div class="pay-tabs">
         <button class="pay-tab active" id="tab-unlimited" type="button">
-          Безлимитные Тарифы
+          Безлимит
         </button>
 
         <button class="pay-tab" id="tab-traffic" type="button">
-          Купить трафик
+          Супер-Дупер
         </button>
       </div>
 
       <div id="section-traffic" style="display: none">
+          <p class="traffic-note">
+            Пакет трафика вместо подписки. Работает на серверах с лучшими
+            характеристиками по скорости и задержке — отлично подойдёт для
+            геймеров. Есть сервера в Турции. Можно использовать как запасной
+            канал.
+          </p>
+        <ul class="plan-features">
+          <li>Живёт, пока не кончится</li>
+          <li>Быстрые серверы с прямым доступом к магистрали</li>
+          <li>Серверы в Турции для геймеров</li>
+        </ul>
         <div class="pricing-section">
           <div class="pricing-grid pricing-grid-traffic">
             <div
               class="price-card compact"
               data-duration="0"
               data-gb="1"
-              data-price="67"
+              data-price="97"
             >
               <h3>1 ГБ</h3>
-              <div class="duration">живёт, пока не кончится</div>
               <div class="cost-wrapper">
                 <span class="old-price"></span>
-                <div class="cost">67₽</div>
+                <div class="cost">97₽</div>
               </div>
               <button
                 class="buy-button"
                 data-duration="0"
                 data-gb="1"
-                data-price="67"
+                data-price="97"
               >
-                Зумерам 67₽
-              </button>
-              <button
-                class="buy-button alt"
-                data-duration="0"
-                data-gb="1"
-                data-price="69"
-                data-alt="true"
-              >
-                Миллениалам 69₽
+                Купить за 97₽
               </button>
             </div>
 
@@ -846,30 +869,20 @@
               class="price-card compact"
               data-duration="0"
               data-gb="5"
-              data-price="167"
+              data-price="197"
             >
               <h3>5 ГБ</h3>
-              <div class="duration">живёт, пока не кончится</div>
               <div class="cost-wrapper">
                 <span class="old-price"></span>
-                <div class="cost">167₽</div>
+                <div class="cost">197₽</div>
               </div>
               <button
                 class="buy-button"
                 data-duration="0"
                 data-gb="5"
-                data-price="167"
+                data-price="197"
               >
-                Зумерам 167₽
-              </button>
-              <button
-                class="buy-button alt"
-                data-duration="0"
-                data-gb="5"
-                data-price="169"
-                data-alt="true"
-              >
-                Миллениалам 169₽
+                Купить за 197₽
               </button>
             </div>
 
@@ -877,30 +890,20 @@
               class="price-card compact"
               data-duration="0"
               data-gb="10"
-              data-price="267"
+              data-price="297"
             >
               <h3>10 ГБ</h3>
-              <div class="duration">живёт, пока не кончится</div>
               <div class="cost-wrapper">
                 <span class="old-price"></span>
-                <div class="cost">267₽</div>
+                <div class="cost">297₽</div>
               </div>
               <button
                 class="buy-button"
                 data-duration="0"
                 data-gb="10"
-                data-price="267"
+                data-price="297"
               >
-                Зумерам 267₽
-              </button>
-              <button
-                class="buy-button alt"
-                data-duration="0"
-                data-gb="10"
-                data-price="269"
-                data-alt="true"
-              >
-                Миллениалам 269₽
+                Купить за 297₽
               </button>
             </div>
 
@@ -908,30 +911,41 @@
               class="price-card compact"
               data-duration="0"
               data-gb="50"
-              data-price="367"
+              data-price="747"
             >
               <h3>50 ГБ</h3>
-              <div class="duration">живёт, пока не кончится</div>
               <div class="cost-wrapper">
                 <span class="old-price"></span>
-                <div class="cost">367₽</div>
+                <div class="cost">747₽</div>
               </div>
               <button
                 class="buy-button"
                 data-duration="0"
                 data-gb="50"
-                data-price="367"
+                data-price="747"
               >
-                Зумерам 367₽
+                Купить за 747₽
               </button>
+            </div>
+
+            <div
+              class="price-card compact"
+              data-duration="0"
+              data-gb="100"
+              data-price="1337"
+            >
+              <h3>100 ГБ</h3>
+              <div class="cost-wrapper">
+                <span class="old-price"></span>
+                <div class="cost">1337₽</div>
+              </div>
               <button
-                class="buy-button alt"
+                class="buy-button"
                 data-duration="0"
-                data-gb="50"
-                data-price="369"
-                data-alt="true"
+                data-gb="100"
+                data-price="1337"
               >
-                Миллениалам 369₽
+                Купить за 1337₽
               </button>
             </div>
           </div>
@@ -939,6 +953,17 @@
       </div>
 
       <div id="section-unlimited">
+        <p class="plan-note">
+          Тариф с безлимитным трафиком и любым количеством устройств. Отлично
+          подходит для просмотра контента в 4K и ежедневного использования.<br />
+          Купите <a href="/info/activation-keys" class="text-link">ключ</a>
+          активации для получения или продления подписки.
+        </p>
+        <ul class="plan-features" id="unlimited-features">
+          <li>Безлимитный трафик</li>
+          <li>Высокая скорость</li>
+          <li>Любое количество устройств</li>
+        </ul>
         <div
           id="product-chips"
           class="product-chips"
@@ -951,7 +976,6 @@
               data-duration="31"
               data-price="500"
             >
-              <span class="unlimited-badge">∞ БЕЗЛИМИТ</span>
               <div class="card-subtitle">Попробовать Рилзопровод</div>
               <h3>1 месяц</h3>
               <div class="duration">31 день доступа</div>
@@ -964,11 +988,6 @@
               <button class="buy-button" data-duration="31" data-price="500">
                 Выбрать тариф
               </button>
-              <ul class="feature-list">
-                <li>Безлимитный трафик</li>
-                <li>Высокая скорость</li>
-                <li>Любое количество устройств</li>
-              </ul>
             </div>
 
             <div
@@ -976,7 +995,6 @@
               data-duration="90"
               data-price="1300"
             >
-              <span class="unlimited-badge">∞ БЕЗЛИМИТ</span>
               <div class="card-subtitle"></div>
               <h3>3 месяца</h3>
               <div class="duration">90 дней доступа</div>
@@ -989,11 +1007,25 @@
               <button class="buy-button" data-duration="90" data-price="1300">
                 Выбрать тариф
               </button>
-              <ul class="feature-list">
-                <li>Безлимитный трафик</li>
-                <li>Высокая скорость</li>
-                <li>Любое количество устройств</li>
-              </ul>
+            </div>
+
+            <div
+              class="price-card accent-border"
+              data-duration="180"
+              data-price="2700"
+            >
+              <div class="card-subtitle">Полгода без забот</div>
+              <h3>6 месяцев</h3>
+              <div class="duration">180 дней доступа</div>
+              <div class="cost-wrapper">
+                <span class="old-price"></span>
+                <div class="cost">2700₽</div>
+              </div>
+              <div class="savings-text">Экономия 300 ₽</div>
+              <div class="price-per-day"></div>
+              <button class="buy-button" data-duration="180" data-price="2700">
+                Выбрать тариф
+              </button>
             </div>
 
             <div
@@ -1001,7 +1033,6 @@
               data-duration="365"
               data-price="4500"
             >
-              <span class="unlimited-badge">∞ БЕЗЛИМИТ</span>
               <div class="card-subtitle">Для постоянного использования</div>
               <h3>12 месяцев</h3>
               <div class="duration">365 дней доступа</div>
@@ -1014,11 +1045,6 @@
               <button class="buy-button" data-duration="365" data-price="4500">
                 Выбрать тариф
               </button>
-              <ul class="feature-list">
-                <li>Безлимитный трафик</li>
-                <li>Высокая скорость</li>
-                <li>Любое количество устройств</li>
-              </ul>
             </div>
           </div>
         </div>
@@ -1030,7 +1056,6 @@
         <div class="extra-options hidden" id="extra-options">
           <div class="pricing-grid pricing-grid-extra">
             <div class="price-card compact" data-duration="3" data-price="100">
-              <span class="unlimited-badge">∞ БЕЗЛИМИТ</span>
               <h3>3 дня</h3>
               <div class="duration">3 дня доступа</div>
               <div class="cost-wrapper">
@@ -1044,7 +1069,6 @@
             </div>
 
             <div class="price-card compact" data-duration="7" data-price="200">
-              <span class="unlimited-badge">∞ БЕЗЛИМИТ</span>
               <h3>7 дней</h3>
               <div class="duration">7 дней доступа</div>
               <div class="cost-wrapper">
@@ -1058,7 +1082,6 @@
             </div>
 
             <div class="price-card compact" data-duration="14" data-price="300">
-              <span class="unlimited-badge">∞ БЕЗЛИМИТ</span>
               <h3>14 дней</h3>
               <div class="duration">14 дней доступа</div>
               <div class="cost-wrapper">
@@ -1067,24 +1090,6 @@
               </div>
               <div class="price-per-day"></div>
               <button class="buy-button" data-duration="14" data-price="300">
-                Выбрать
-              </button>
-            </div>
-
-            <div
-              class="price-card compact"
-              data-duration="180"
-              data-price="2700"
-            >
-              <span class="unlimited-badge">∞ БЕЗЛИМИТ</span>
-              <h3>6 месяцев</h3>
-              <div class="duration">180 дней доступа</div>
-              <div class="cost-wrapper">
-                <span class="old-price"></span>
-                <div class="cost">2700₽</div>
-              </div>
-              <div class="price-per-day"></div>
-              <button class="buy-button" data-duration="180" data-price="2700">
                 Выбрать
               </button>
             </div>
@@ -1192,7 +1197,7 @@
     </div>
 
     <script src="/scripts/utils.js?v=1"></script>
-    <script src="/scripts/plans.js?v=12"></script>
+    <script src="/scripts/plans.js?v=14"></script>
     <script>
       // --- Конфигурация ---
       const isLocal =
@@ -1771,10 +1776,10 @@
       }
       tabTraffic?.addEventListener("click", () => selectPayTab("traffic"));
       tabUnlimited?.addEventListener("click", () => selectPayTab("unlimited"));
-      // Traffic packs are off sale everywhere while they are reworked: the tab
-      // and its grid are removed, so the page sells only unlimited plans. Set
-      // TRAFFIC_PACKS_ON_SALE to true to bring them back (the markup is intact).
-      const TRAFFIC_PACKS_ON_SALE = false;
+      // Traffic packs are on sale everywhere: the ladder in payment-gw matches
+      // this page, and a lite key is assigned to the Super Duper shard (api
+      // 0.7.58), so the buyer lands on the AT/TR nodes the copy promises.
+      const TRAFFIC_PACKS_ON_SALE = true;
       if (!TRAFFIC_PACKS_ON_SALE) {
         tabTraffic?.remove();
         sectionTraffic?.remove();

@@ -206,7 +206,6 @@
 
   var TEXT = {
     ru: {
-      badge: "БЕЗЛИМИТ",
       regularPrice: "Обычная цена",
       choose: "Выбрать тариф",
       chooseShort: "Выбрать",
@@ -216,7 +215,6 @@
       premiumTagline: "Выделенный IP",
     },
     en: {
-      badge: "UNLIMITED",
       regularPrice: "Regular price",
       choose: "Choose plan",
       chooseShort: "Choose",
@@ -404,9 +402,6 @@
       '" data-product="' +
       escapeHtml(p.product) +
       '">' +
-      '<span class="unlimited-badge">∞ ' +
-      escapeHtml(t.badge) +
-      "</span>" +
       "<h3>" +
       escapeHtml(durationLabel(p.days)) +
       "</h3>" +
@@ -432,9 +427,6 @@
       '">' +
       escapeHtml(t.choose) +
       "</button>" +
-      '<ul class="feature-list">' +
-      featuresHtml(p.product) +
-      "</ul>" +
       "</div>"
     );
   }
@@ -449,9 +441,6 @@
       '" data-product="' +
       escapeHtml(p.product) +
       '">' +
-      '<span class="unlimited-badge">∞ ' +
-      escapeHtml(t.badge) +
-      "</span>" +
       "<h3>" +
       escapeHtml(durationLabel(p.days)) +
       "</h3>" +
@@ -569,12 +558,24 @@
     });
   }
 
+  // The plan's includes are the same on every card of a product, so they are
+  // rendered once above the grid instead of four times inside it. Kept in sync
+  // with the selected product, because a different product has its own list.
+  function renderFeatures() {
+    var row = document.getElementById("unlimited-features");
+    if (!row) return;
+    row.innerHTML = featuresHtml(selected);
+    row.style.display = row.children.length ? "" : "none";
+  }
+
   function render() {
     var chips = document.getElementById("product-chips");
     if (chips) {
       ensureStyles();
       renderChips(chips);
     }
+
+    renderFeatures();
 
     var grid = document.querySelector(".pricing-grid-main");
     if (!grid) return;
@@ -685,11 +686,22 @@
     });
   }
 
-  // Rewrite the amount inside a button label ("Зумерам 67₽", "Millennials $0.90").
+  // Rewrite the amount inside a button label ("Купить за 749₽", "Buy for $9.74").
+  //
+  // The currency symbol goes into a RegExp, so it must be escaped: `$` is an
+  // anchor, and an unescaped one turns the pattern into /$\d+/ — "end of string
+  // followed by digits", which never matches. That silently left every English
+  // card showing its old price while `data-price` carried the new one, so the
+  // button advertised $4.77 and the checkout charged $9.74.
+  function escapeRe(s) {
+    return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
   function replaceAmount(text, rub) {
     var amount = money(rub);
-    var pattern = new RegExp("\\d+(?:[.,]\\d+)?" + (prefix ? "" : symbol));
-    if (prefix) pattern = new RegExp(symbol + "\\d+(?:[.,]\\d+)?");
+    var sym = escapeRe(symbol);
+    var pattern = new RegExp(
+      prefix ? sym + "\\d+(?:[.,]\\d+)?" : "\\d+(?:[.,]\\d+)?" + sym,
+    );
     return text.replace(pattern, amount);
   }
 
@@ -732,6 +744,10 @@
       selectableProducts().length > 1
     )
       render();
+    // The feature row does not depend on the catalogue (it comes from the
+    // static product list), so it is drawn even when the grid keeps its
+    // server-rendered markup and `render()` never runs.
+    renderFeatures();
     // Traffic (lite) packages are never re-rendered, only price-synced.
     syncCardPrices();
   }

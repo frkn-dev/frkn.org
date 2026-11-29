@@ -357,6 +357,37 @@
               btn.onclick = () => {
                 window.location.href = `${BASE}/`;
               };
+            } else if (data.type === "PLAN_PURCHASE") {
+              // A plan bought for an existing subscription is applied to the
+              // grant directly — there is no activation key to show, so waiting
+              // for `code` left the page on «ЗАГРУЗКА...» forever. A traffic
+              // package reads «пополнено», a time plan «продлена».
+              const subId =
+                data.subscriptionId ||
+                localStorage.getItem("frkn_last_subscription_id");
+              const isTraffic = (data.trafficBytes || 0) > 0;
+              document.getElementById("subscription-success-section").style.display =
+                "block";
+              document.querySelector(
+                "#subscription-success-section h2",
+              ).innerText = "Оплата принята";
+              document.getElementById(
+                "subscription-success-message",
+              ).innerText = isTraffic
+                ? `Пакет трафика (${data.gb} ГБ) зачислен на подписку.`
+                : "Ваша подписка продлена.";
+              const btn = document.getElementById("go-to-subscription-btn");
+              if (subId) {
+                btn.textContent = "Перейти к подписке";
+                btn.onclick = () => {
+                  window.location.href = `${BASE}/subscription?id=${subId}`;
+                };
+              } else {
+                btn.textContent = "Перейти в личный кабинет";
+                btn.onclick = () => {
+                  window.location.href = `${BASE}/subscription`;
+                };
+              }
             } else if (data.code) {
               document.getElementById("success-section").style.display = "block";
               document.getElementById("subscription-key").innerText = data.code;
