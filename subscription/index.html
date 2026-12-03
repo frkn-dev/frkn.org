@@ -2296,6 +2296,19 @@
         background: rgba(91, 124, 250, 0.15);
         color: #22d3ee;
       }
+      /* Premium slot: a rented dedicated server, drawn as one more plan row.
+         Amber accent keeps it apart from Standard (blue) and Super Duper
+         (cyan) without adding a fourth icon style. */
+      .plan-row[data-plan="premium"] .plan-icon {
+        background: rgba(251, 191, 36, 0.14);
+        color: #fbbf24;
+      }
+      .plan-pill-muted {
+        opacity: 0.7;
+      }
+      .plan-status-expired {
+        color: #f87171;
+      }
 
       .plan-body {
         flex: 1 1 220px;
@@ -4377,7 +4390,7 @@
     <script src="/scripts/selfhosted-users.js?v=2"></script>
     <script src="/scripts/i18n.js?v=2"></script>
     <script src="/scripts/containers.js?v=4"></script>
-    <script src="/scripts/cabinet-plans.js?v=8"></script>
+    <script src="/scripts/cabinet-plans.js?v=13"></script>
     <script src="/scripts/agw-envelope.js?v=1"></script>
     <script>
       /* Important update: a full-width line above the status card. Edit the text
@@ -4426,6 +4439,10 @@
         if (!list || !card) return;
 
         list.querySelectorAll(".plan-row").forEach((row) => {
+          // The premium slot is drawn by cabinet-plans.js as a plan row too, but
+          // its second line is the server IP and protocols, not a traffic pair —
+          // this pass must not strip it.
+          if (row.getAttribute("data-plan") === "premium") return;
           if (!isSuperDuper({ plan: row.getAttribute("data-plan") })) {
             // Standard carries no limit here.
             const stdTraffic = row.querySelector(".plan-traffic");
@@ -4572,6 +4589,20 @@
         dev: "⌯✈︎ Основной",
         production: "Продакшен",
       };
+
+      // A premium slot is a named shard (`premium0002`), so the static map has
+      // no entry for it and the switchers used to show the raw env id. Name it
+      // by role: the slot's own country, IP and gauges live on the «Серверы»
+      // card, this badge only has to say which region the user is looking at.
+      function envLabel(env, scope) {
+        const name = String(env || "");
+        if (scope && scope.env === name) {
+          if (scope.kind === "premium") return "⭐ Премиум";
+          if (scope.kind === "personal") return "⭐ Личный сервер";
+        }
+        if (/^premium\d+$/i.test(name)) return "⭐ Премиум";
+        return ENV_NAMES[name] || name.toUpperCase();
+      }
 
       let vpnClients = {};
       let selectedOs = null;
@@ -5035,7 +5066,7 @@
             btn.type = "button";
             btn.className = "env-badge";
             btn.dataset.env = env.env;
-            btn.innerText = ENV_NAMES[env.env] || env.env.toUpperCase();
+            btn.innerText = envLabel(env.env, data.scope);
             btn.onclick = () => setTrafficEnv(env.env);
             trafficEnvSwitcher.appendChild(btn);
           });
@@ -5062,16 +5093,19 @@
         const planKind = data.plan_kind || "standard";
         const expiresAt = data.expires ? new Date(data.expires) : null;
         const timeActive = expiresAt && expiresAt > new Date();
-        const liveConns = Array.isArray(data.connections)
-          ? data.connections.filter((c) => !c.is_deleted).length
-          : 0;
-        // Exhausted lite: the backend counts traffic per live connection,
-        // so used_bytes drops to 0 after the wipe — but the user really
-        // burned the whole package. Show the honest full bar, not 0.
+        // Exhausted lite is judged by the meter only. The old rule also
+        // treated "no live connections" as exhaustion, which was right on the
+        // v1 plane (a burned package got its connections soft-deleted) but is
+        // wrong on v2: a peer-only subscription has no connections by design
+        // and got a full red "traffic is over" bar on a package it never
+        // touched. A real v1 burn still shows up in used_bytes, because
+        // total_for_subscription counts deleted connections too.
+        // The api states it (`traffic_exhausted`); the meter comparison stays as
+        // a fallback for a backend that predates the field.
         const liteExhausted =
           planKind === "lite" &&
           limitBytes > 0 &&
-          (usedBytes >= limitBytes || liveConns === 0);
+          (data.traffic_exhausted === true || usedBytes >= limitBytes);
         const shownUsed = liteExhausted ? limitBytes : usedBytes;
         const remainingBytes = liteExhausted
           ? 0
@@ -5203,14 +5237,23 @@
         const liveConns = Array.isArray(data.connections)
           ? data.connections.filter((c) => !c.is_deleted).length
           : 0;
+        // Meter only — see renderTrafficBlock for why liveConns is not used.
         const liteExhausted =
-          planKind === "lite" && (usedBytes >= limitBytes || liveConns === 0);
+          planKind === "lite" &&
+          limitBytes > 0 &&
+          (data.traffic_exhausted === true || usedBytes >= limitBytes);
 
         // Пользователь selfhosted-аккаунта: `is_child` в ответе
         // GET /subscription/{id}. Такая подписка не может держать своих нод
         // (install-token отвечает 403), поэтому вместо selfhosted-режима
         // показываем бейдж «Пользователь» и убираем все selfhosted-кнопки.
         const isChild = data.is_child === true;
+        // Blocked by support: the api soft-deleted the row (`is_deleted`), its
+        // grants and peers are gone and nothing may be sold on it. The page used
+        // to read the expiry only, so a blocked account still showed «Активна»
+        // with a working link and an «Add more» button — the buyer paid for a
+        // subscription nobody serves.
+        const isBlocked = data.is_deleted === true;
         const ownNodesLimit =
           data.own_nodes_limit === undefined || data.own_nodes_limit === null
             ? 0
@@ -5280,8 +5323,10 @@
           })
           .catch(() => {});
 
-        renderTrafficWidget(data, currentEnv);
-        renderTrafficQuota(data, subId);
+        if (!isBlocked) {
+          renderTrafficWidget(data, currentEnv);
+          renderTrafficQuota(data, subId);
+        }
 
         const subUrl = `frkn://sub/${data.id}`;
 
@@ -5788,6 +5833,33 @@
         }
 
         function updateDisplay() {
+          if (isBlocked) {
+            statusEl.innerText = "Заблокирована";
+            statusEl.className = "status-pill status-expired";
+            daysEl.innerText = "0";
+            daysEl.style.fontSize = "2.5rem";
+            daysEl.style.color = "#ef4444";
+            daysEl.style.textShadow = "0 0 15px rgba(255, 77, 77, 0.5)";
+            const progressFill = document.getElementById("days-progress-fill");
+            if (progressFill) {
+              const circumference = 2 * Math.PI * 54;
+              progressFill.style.strokeDashoffset = circumference;
+              progressFill.style.stroke = "#ef4444";
+            }
+            const banner = document.getElementById("urgency-banner");
+            if (banner) {
+              banner.className = "urgency-banner critical";
+              banner.innerHTML =
+                "🚫 Подписка заблокирована поддержкой: доступ по ней не работает. Если это ошибка, напишите в <a href='https://t.me/frkn_support' target='_blank' rel='noopener noreferrer' style='color:#ffbd4d; text-decoration: underline;'>поддержку</a>.";
+            }
+            // Nothing may be sold on a blocked row: the gateway refuses the
+            // sale, so the button would only produce an error.
+            const plansCard = document.getElementById("plans-card");
+            if (plansCard) plansCard.classList.add("hidden");
+            const renewBtn = document.getElementById("openRenewModal");
+            if (renewBtn) renewBtn.classList.add("hidden");
+            return;
+          }
           if (!expiryDate) {
             if (liteExhausted) {
               statusEl.innerText = "Трафик кончился";
@@ -5966,7 +6038,7 @@
             btn.className =
               "env-badge" + (l.env === currentEnv ? " active" : "");
             btn.dataset.env = l.env;
-            btn.innerText = ENV_NAMES[l.env] || l.env.toUpperCase();
+            btn.innerText = envLabel(l.env, data.scope);
             btn.onclick = () => setEnv(l.env);
             wrap.appendChild(btn);
             if (envDescriptions[l.env]) {

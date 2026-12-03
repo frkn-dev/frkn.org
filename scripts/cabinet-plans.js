@@ -26,7 +26,7 @@
    * 300/500 GB were retired: at 567/667 ₽ they cost less than two months of
    * unlimited, which cannibalised the subscription.
    * The price is never shown here — the gateway owns it. */
-  var LITE_PACKAGES = [1, 5, 10, 50, 100];
+  var LITE_PACKAGES = [1, 5, 15, 50, 100];
 
   var LANG =
     (document.documentElement.lang || "ru").toLowerCase().indexOf("en") === 0
@@ -66,6 +66,22 @@
       litePay: "Оплатить",
       litePayWait: "Создаём платёж…",
       liteClose: "Закрыть",
+      premiumTitle: "Премиум",
+      premiumNote:
+        "Выделенный сервер на нашей стороне: срок и протоколы не зависят от тарифа Standard.",
+      premiumPreparing: "Слот готовится",
+      premiumNoTerm: "срок не указан — напишите в поддержку",
+      premiumExpired: "слот истёк",
+      premiumOnline: "онлайн",
+      premiumOffline: "оффлайн",
+      premiumProvisioning: "настраивается",
+      daysLeft: function (n) {
+        var a = Math.abs(n), m10 = a % 10, m100 = a % 100;
+        if (m10 === 1 && m100 !== 11) return "остался " + n + " день";
+        if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14))
+          return "осталось " + n + " дня";
+        return "осталось " + n + " дней";
+      },
       units: ["Б", "КБ", "МБ", "ГБ", "ТБ"],
       locale: "ru-RU",
     },
@@ -101,6 +117,18 @@
       litePay: "Pay",
       litePayWait: "Creating payment…",
       liteClose: "Close",
+      premiumTitle: "Premium",
+      premiumNote:
+        "A dedicated server on our side: its term and protocols are independent of the Standard plan.",
+      premiumPreparing: "Slot is being prepared",
+      premiumNoTerm: "no term set — contact support",
+      premiumExpired: "slot expired",
+      premiumOnline: "online",
+      premiumOffline: "offline",
+      premiumProvisioning: "provisioning",
+      daysLeft: function (n) {
+        return n === 1 ? "1 day left" : n + " days left";
+      },
       units: ["B", "KB", "MB", "GB", "TB"],
       locale: "en-GB",
     },
@@ -361,10 +389,20 @@
     // the row actually offers.
     var isLitePlan = String(plan.plan || "").toLowerCase() === "lite"
       || String(plan.plan || "").toLowerCase() === "super-duper";
-    var statusText = plan.active
-      ? T.activeUntil + " " + fmtDate(plan.expires_at)
-      : (isLitePlan ? T.liteByVolume : T.notConnected);
-    body.appendChild(el("div", "plan-status", statusText));
+    // A volume pack has no term: it works until the traffic runs out, so there
+    // is no date to print. `new Date(null)` used to render «01.01.1970» here.
+    // The pill already says «активен», and the bar below shows what is left.
+    var hasTerm = isLitePlan
+      ? !!plan.expires_at && !isNaN(new Date(plan.expires_at).getTime())
+      : true;
+    var statusText = !plan.active
+      ? (isLitePlan ? T.liteByVolume : T.notConnected)
+      : hasTerm
+        ? T.activeUntil + " " + fmtDate(plan.expires_at)
+        : "";
+    if (statusText) {
+      body.appendChild(el("div", "plan-status", statusText));
+    }
 
     var traffic = trafficLine(plan);
     if (traffic) {
@@ -588,6 +626,107 @@
     }
   }
 
+  /* A premium slot is sold like a plan, so it is drawn as one more row of the
+   * plans list — same icon tile, title, pill and status line — instead of a
+   * card of its own. Data comes from `scope` of GET /subscription/{id}:
+   * `kind/env/protos/premium_until/nodes`. No emoji: the site uses stroke SVG
+   * icons everywhere, so the slot gets a star in the same style. */
+  var PREMIUM_PROTO_NAMES = {
+    AmneziaPeer: "AmneziaWG",
+    AmneziaWg: "AmneziaWG",
+    AmneziaWgMobile: "AmneziaWG Mobile",
+    Wireguard: "WireGuard",
+    Hysteria2: "Hysteria2",
+    VlessXhttpCdn: "VLESS",
+    VlessTcpReality: "VLESS Reality",
+    VlessGrpcReality: "VLESS gRPC",
+    VlessXhttpReality: "VLESS XHTTP",
+    Vmess: "VMess",
+    Mtproto: "MTProto",
+  };
+
+  function premiumIcon() {
+    var wrap = el("div", "plan-icon");
+    wrap.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M12 3.2l2.5 5.4 5.9.8-4.3 4.1 1.1 5.9-5.2-2.9-5.2 2.9 1.1-5.9L3.6 9.4l5.9-.8L12 3.2z"/>' +
+      "</svg>";
+    return wrap;
+  }
+
+  function premiumRow(scope) {
+    var t = T; // T is already resolved for the page language
+    var root = el("div", "plan-row plan-row-premium");
+    root.setAttribute("data-plan", "premium");
+
+    root.appendChild(premiumIcon());
+
+    var nodes = Array.isArray(scope.nodes) ? scope.nodes : [];
+    var node = nodes[0] || null;
+    var online = nodes.some(function (n) {
+      return String(n && n.status).toLowerCase() === "online";
+    });
+
+    var body = el("div", "plan-body");
+    var titleRow = el("div", "plan-title-row");
+    titleRow.appendChild(el("span", "plan-title", t.premiumTitle));
+    titleRow.appendChild(
+      el(
+        "span",
+        "plan-pill" + (online ? "" : " plan-pill-muted"),
+        !nodes.length
+          ? t.premiumProvisioning
+          : online
+            ? t.premiumOnline
+            : t.premiumOffline,
+      ),
+    );
+    body.appendChild(titleRow);
+
+    var until = scope.premium_until ? new Date(scope.premium_until) : null;
+    var days = until ? Math.ceil((until.getTime() - Date.now()) / 86400000) : null;
+    var statusText;
+    if (!until || isNaN(until.getTime())) {
+      statusText = t.premiumNoTerm;
+    } else if (days < 0) {
+      statusText = t.premiumExpired + " " + fmtDate(scope.premium_until);
+    } else {
+      statusText =
+        t.activeUntil + " " + fmtDate(scope.premium_until) + " · " + t.daysLeft(days);
+    }
+    var statusEl = el("div", "plan-status", statusText);
+    if (until && !isNaN(until.getTime()) && days < 0) {
+      statusEl.classList.add("plan-status-expired");
+    }
+    body.appendChild(statusEl);
+
+    // What the slot serves and where: one line, same slot as a plan's traffic
+    // line, so the row keeps a single vertical rhythm.
+    var detail = [];
+    if (node) {
+      detail.push(String(node.address || "").split("/")[0]);
+      if (node.country) detail.push(node.country);
+    }
+    if (Array.isArray(scope.protos) && scope.protos.length) {
+      detail.push(
+        scope.protos
+          .map(function (tag) {
+            return PREMIUM_PROTO_NAMES[tag] || tag;
+          })
+          .join(" · "),
+      );
+    }
+    if (detail.length) {
+      body.appendChild(el("div", "plan-traffic", detail.join(" · ")));
+    }
+
+    body.appendChild(el("div", "plan-note", t.premiumNote));
+    root.appendChild(body);
+
+    return root;
+  }
+
   function render(data, subId) {
     var card = document.getElementById("plans-card");
     var list = document.getElementById("plans-list");
@@ -612,6 +751,15 @@
     plans.forEach(function (plan) {
       list.appendChild(row(plan, subId));
     });
+    // The premium slot comes from its own field: `scope_env` holds a single env,
+    // so an account that runs an own node *and* rents a slot used to lose the
+    // slot here. Older backends only send `scope`, hence the fallback.
+    var slot =
+      (data && data.premium) ||
+      (data && data.scope && data.scope.kind === "premium" ? data.scope : null);
+    if (slot) {
+      list.appendChild(premiumRow(slot));
+    }
     card.classList.remove("hidden");
   }
 
