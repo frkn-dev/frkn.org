@@ -326,6 +326,9 @@
               AmneziaWG
             </button>
             <button class="method-tab" data-method="openwrt-xray">Xray</button>
+            <button class="method-tab" data-method="openwrt-sync">
+              Auto-setup
+            </button>
           </div>
 
           <!-- OpenWRT AmneziaWG -->
@@ -599,6 +602,118 @@ uci commit v2raya
                 If something doesn't work, check the logs:
                 <br />
                 <code>logread -f | grep v2raya</code>
+              </div>
+            </div>
+          </div>
+
+          <!-- OpenWRT auto-sync (script) -->
+          <div id="openwrt-sync" class="method-content">
+            <div class="requirement-card">
+              <h3>What you'll need</h3>
+              <ul>
+                <li>OpenWRT 23.05+ or 24.10+ router</li>
+                <li>SSH access (root login and password)</li>
+                <li>~30 MB of free space on the router</li>
+                <li>Your FRKN account link (<code>frkn://sub/…</code>)</li>
+              </ul>
+            </div>
+
+            <div class="note">
+              The script fetches the server list of your subscription, picks a
+              country, creates the key and peer on the router and brings the
+              AmneziaWG tunnel up. Every 5 minutes it checks the handshake: if
+              the server stops answering it switches to another node of the same
+              country, then to another country. The private key is generated on
+              the router and never leaves it.
+            </div>
+
+            <div class="step-card">
+              <h3><span class="step-number">1</span> Connect via SSH</h3>
+              <div class="code-block">
+                <button class="copy-btn">Copy</button>
+                <pre>ssh root@192.168.1.1</pre>
+              </div>
+            </div>
+
+            <div class="step-card">
+              <h3>
+                <span class="step-number">2</span> Install AmneziaWG and the
+                dependencies
+              </h3>
+              <p>
+                If AmneziaWG is not installed yet — run the install script
+                (answer <strong>n</strong> when asked about the interface):
+              </p>
+              <div class="code-block">
+                <button class="copy-btn">Copy</button>
+                <pre>sh &lt;(wget -O - https://raw.githubusercontent.com/Slava-Shchipunov/awg-openwrt/refs/heads/master/amneziawg-install.sh)</pre>
+              </div>
+              <p>Reboot the router and install the packages the script needs:</p>
+              <div class="code-block">
+                <button class="copy-btn">Copy</button>
+                <pre>reboot</pre>
+              </div>
+              <div class="code-block">
+                <button class="copy-btn">Copy</button>
+                <pre>opkg update &amp;&amp; opkg install curl openssl-util jsonfilter</pre>
+              </div>
+              <div class="note">
+                OpenWRT 25.12 and newer use <code>apk</code> instead of
+                <code>opkg</code>:
+                <code>apk update &amp;&amp; apk add curl openssl-util jsonfilter</code>.
+                <code>amneziawg-tools</code> and <code>jsonfilter</code> are
+                usually already installed.
+              </div>
+            </div>
+
+            <div class="step-card">
+              <h3><span class="step-number">3</span> Run the script</h3>
+              <p>
+                Copy the <code>frkn://sub/…</code> link from your account and
+                put it in place of <code>YOUR_LINK</code>:
+              </p>
+              <div class="code-block">
+                <button class="copy-btn">Copy</button>
+                <pre>wget -O /tmp/frkn-router-sync.sh https://frkn.org/setup/routers/frkn-router-sync.sh
+sh /tmp/frkn-router-sync.sh setup YOUR_LINK</pre>
+              </div>
+              <p>
+                You can pass a country (pool) right away, e.g. <code>eu</code>
+                or <code>kz</code>, as the second argument; otherwise the first
+                available one is used.
+              </p>
+              <div class="code-block">
+                <button class="copy-btn">Copy</button>
+                <pre>sh /tmp/frkn-router-sync.sh setup YOUR_LINK eu</pre>
+              </div>
+              <div class="note">
+                The script writes the <code>frkn</code> interface to UCI, adds
+                it to the <code>wan</code> zone (masquerading for clients) and
+                installs a cron job every 5 minutes. If you already set up an
+                interface manually in LuCI — disable it: two tunnels will fight
+                over the default route. Script messages are in Russian.
+              </div>
+            </div>
+
+            <div class="step-card">
+              <h3><span class="step-number">4</span> Check and pick a server</h3>
+              <div class="code-block">
+                <button class="copy-btn">Copy</button>
+                <pre>sh /etc/frkn-router/frkn-router-sync.sh status</pre>
+              </div>
+              <div class="code-block">
+                <button class="copy-btn">Copy</button>
+                <pre>sh /etc/frkn-router/frkn-router-sync.sh list
+sh /etc/frkn-router/frkn-router-sync.sh use 2</pre>
+              </div>
+              <p>
+                <code>status</code> shows the country, the server and the
+                handshake age; <code>list</code> lists the available countries;
+                <code>use</code> switches to another one by number or pool name.
+              </p>
+              <div class="note">
+                Remove everything (interface, cron, keys):
+                <code>sh /etc/frkn-router/frkn-router-sync.sh remove</code>.
               </div>
             </div>
           </div>
@@ -1036,6 +1151,38 @@ system configuration save</pre>
           </div>
         </div>
       </section>
+
+      <div class="step-card" style="max-width: 900px; margin: 40px auto 0">
+        <h3>How the router gets its servers</h3>
+        <p>
+          In your account press <strong>“For router”</strong> — that is an
+          AmneziaWG config for a router or any device without the Dopamine app.
+          The <strong>“Download configs for all servers (.zip)”</strong> button
+          gives an archive with a config for every server of every country in
+          your subscription.
+        </p>
+        <p>
+          Within one country all its nodes share the same server key, so
+          switching the server inside that country is just changing the
+          <code>Endpoint =</code> line in the <code>.conf</code> file (the peer
+          and the key stay the same). For another country you need a config from
+          its card.
+        </p>
+        <ul style="color: var(--muted); padding-left: 20px; line-height: 1.8">
+          <li>
+            <strong>OpenWRT</strong> — manually (the AmneziaWG tab) or with the
+            script (the Auto-setup tab): it pulls the server list from
+            api.frkn.org, creates the peer, brings the tunnel up and every
+            5 minutes switches to a live server.
+          </li>
+          <li>
+            <strong>Keenetic</strong> — import the config into a WireGuard
+            connection (KeeneticOS 5.1+) or into AWG Manager; to switch the
+            server load a new <code>.conf</code> (or edit <code>Endpoint</code>
+            in the connection settings).
+          </li>
+        </ul>
+      </div>
 
       <div class="cta-center">
         <a class="btn-link" href="/en/subscription">🔑 Open personal account</a>
