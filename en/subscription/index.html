@@ -1077,6 +1077,73 @@
         padding-top: 16px;
       }
 
+      /* Per-server traffic: a row per env with its own total and the day it last
+         carried bytes, so a frozen shard is told apart from a quiet one. */
+      .traffic-breakdown {
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        margin-top: 16px;
+        padding-top: 14px;
+      }
+
+      .traffic-breakdown-title {
+        font-size: 0.8rem;
+        color: var(--muted);
+        margin-bottom: 10px;
+      }
+
+      .traffic-breakdown-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 10px;
+        align-items: baseline;
+        padding: 7px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        font-size: 0.85rem;
+      }
+
+      .traffic-breakdown-row:last-child {
+        border-bottom: none;
+      }
+
+      .traffic-breakdown-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .traffic-breakdown-value {
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+      }
+
+      .traffic-breakdown-when {
+        font-size: 0.72rem;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      .traffic-breakdown-when.stale {
+        color: #f5a524;
+      }
+
+      .traffic-breakdown-empty {
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+
+      /* The traffic dialog is wider than the other renew modals (640px) so the
+         six counters fit in two rows of three and the per-server breakdown
+         lands in the first screen instead of below the fold. */
+      #traffic-modal .traffic-detail-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      @media (max-width: 600px) {
+        #traffic-modal .traffic-detail-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
       .traffic-detail-grid {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
@@ -3679,6 +3746,9 @@
                     <span class="traffic-dir" aria-hidden="true">↓</span>
                     <span id="traffic-total">0 B</span>
                   </div>
+                  <div class="traffic-label">
+                    this month · <span id="traffic-alltime">0 B total</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -3731,6 +3801,9 @@
             </div>
 
             <div class="secondary-actions">
+              <button class="secondary-btn" id="openSharesModal">
+                <img src="/Images/friends-red.png" alt="" /> Share links
+              </button>
               <button class="secondary-btn" id="openReferralModal">
                 <img src="/Images/friends-red.png" alt="" /> Share with a friend
               </button>
@@ -4115,7 +4188,7 @@
       </div>
 
       <div id="traffic-modal" class="renew-modal hidden">
-        <div class="renew-modal-content" style="max-width: 520px">
+        <div class="renew-modal-content" style="max-width: 640px">
           <button
             type="button"
             class="renew-modal-close"
@@ -4134,6 +4207,14 @@
           </div>
 
           <div class="traffic-detail-grid">
+            <div class="traffic-detail-card">
+              <div class="traffic-detail-label">This month</div>
+              <div class="traffic-detail-value" id="traffic-month-total">0 B</div>
+            </div>
+            <div class="traffic-detail-card">
+              <div class="traffic-detail-label">All time</div>
+              <div class="traffic-detail-value" id="traffic-lifetime-total">0 B</div>
+            </div>
             <div class="traffic-detail-card">
               <div class="traffic-detail-label">Sent</div>
               <div class="traffic-detail-value" id="traffic-uplink">0 B</div>
@@ -4166,6 +4247,11 @@
                 0 B
               </div>
             </div>
+          </div>
+
+          <div class="traffic-breakdown">
+            <div class="traffic-breakdown-title">By server</div>
+            <div id="traffic-breakdown-list"></div>
           </div>
         </div>
       </div>
@@ -4354,6 +4440,70 @@
         </div>
       </div>
 
+      <div id="shares-modal" class="renew-modal hidden">
+        <div class="renew-modal-content">
+          <button
+            type="button"
+            class="renew-modal-close"
+            id="closeSharesModal"
+          >
+            ×
+          </button>
+          <h2 class="renew-modal-title">
+            <img src="/Images/friends-white.png" alt="" /> Share links
+          </h2>
+          <p class="renew-modal-subtitle">
+            Your friend gets all of your servers through the link. Leave the
+            limits empty for an unlimited, never-expiring link.
+          </p>
+
+          <div class="ref-code-modal">
+            <div id="shares-list" class="small" style="margin-bottom: 12px">
+              Loading…
+            </div>
+
+            <div class="ref-code-row" style="flex-direction: column; gap: 8px">
+              <input
+                id="share-label"
+                type="text"
+                maxlength="64"
+                placeholder="Name (e.g. My Friend 0001)"
+                style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #444; background: #1a1a1a; color: #fff"
+              />
+              <div style="display: flex; gap: 8px; width: 100%">
+                <input
+                  id="share-days"
+                  type="number"
+                  min="1"
+                  placeholder="Days (no expiry)"
+                  style="width: 33%; padding: 8px; border-radius: 8px; border: 1px solid #444; background: #1a1a1a; color: #fff"
+                />
+                <input
+                  id="share-gb"
+                  type="number"
+                  min="1"
+                  placeholder="GB (no cap)"
+                  style="width: 33%; padding: 8px; border-radius: 8px; border: 1px solid #444; background: #1a1a1a; color: #fff"
+                />
+                <input
+                  id="share-devices"
+                  type="number"
+                  min="1"
+                  placeholder="Devices (no cap)"
+                  style="width: 33%; padding: 8px; border-radius: 8px; border: 1px solid #444; background: #1a1a1a; color: #fff"
+                />
+              </div>
+            </div>
+            <div class="subscription-actions">
+              <button id="create-share-btn" class="btn ghost">
+                Create link
+              </button>
+            </div>
+            <div class="small" id="shares-error" style="color: #e05555; margin-top: 6px"></div>
+          </div>
+        </div>
+      </div>
+
       <div id="footer-container"></div>
       <div id="toast" class="toast"></div>
     </div>
@@ -4370,7 +4520,7 @@
     <script src="/scripts/selfhosted-users.js?v=2"></script>
     <script src="/scripts/i18n.js?v=2"></script>
     <script src="/scripts/containers.js?v=4"></script>
-    <script src="/scripts/cabinet-plans.js?v=13"></script>
+    <script src="/scripts/cabinet-plans.js?v=15"></script>
     <script src="/scripts/agw-envelope.js?v=1"></script>
     <script>
       /* Important update: a full-width line above the status card. Edit the text
@@ -4871,65 +5021,6 @@
         };
       }
 
-      function updateTrafficDisplay(selectedEnv) {
-        if (!trafficDataCache) return;
-
-        const data = trafficDataCache;
-        let uplink = 0;
-        let downlink = 0;
-        let dailyUplink = 0;
-        let dailyDownlink = 0;
-        let monthlyUplink = 0;
-        let monthlyDownlink = 0;
-
-        if (selectedEnv === "all") {
-          if (Array.isArray(data.env_traffic) && data.env_traffic.length > 0) {
-            data.env_traffic.forEach((env) => {
-              uplink += env.uplink || 0;
-              downlink += env.downlink || 0;
-              dailyUplink += env.daily_uplink || 0;
-              dailyDownlink += env.daily_downlink || 0;
-              monthlyUplink += env.monthly_uplink || 0;
-              monthlyDownlink += env.monthly_downlink || 0;
-            });
-          } else {
-            uplink = data.uplink || 0;
-            downlink = data.downlink || 0;
-            dailyUplink = data.daily_uplink || 0;
-            dailyDownlink = data.daily_downlink || 0;
-            monthlyUplink = data.monthly_uplink || 0;
-            monthlyDownlink = data.monthly_downlink || 0;
-          }
-        } else if (Array.isArray(data.env_traffic)) {
-          const env = data.env_traffic.find((e) => e.env === selectedEnv);
-          if (env) {
-            uplink = env.uplink || 0;
-            downlink = env.downlink || 0;
-            dailyUplink = env.daily_uplink || 0;
-            dailyDownlink = env.daily_downlink || 0;
-            monthlyUplink = env.monthly_uplink || 0;
-            monthlyDownlink = env.monthly_downlink || 0;
-          }
-        }
-
-        const total = uplink + downlink;
-
-        document.getElementById("traffic-total").innerText = formatBytes(total);
-        document.getElementById("traffic-uplink").innerText =
-          formatBytes(uplink);
-        document.getElementById("traffic-downlink").innerText =
-          formatBytes(downlink);
-        document.getElementById("traffic-daily-uplink").innerText =
-          formatBytes(dailyUplink);
-        document.getElementById("traffic-daily-downlink").innerText =
-          formatBytes(dailyDownlink);
-        document.getElementById("traffic-monthly-uplink").innerText =
-          formatBytes(monthlyUplink);
-        document.getElementById("traffic-monthly-downlink").innerText =
-          formatBytes(monthlyDownlink);
-
-      }
-
       let currentTrafficEnv = "all";
 
       function setTrafficEnv(env) {
@@ -4940,6 +5031,66 @@
             b.classList.toggle("active", b.dataset.env === env);
           });
         updateTrafficDisplay();
+      }
+
+      function fmtLastActive(iso) {
+        if (!iso) return "no data";
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return "no data";
+        const now = new Date();
+        const opts = { day: "numeric", month: "short" };
+        if (d.getFullYear() !== now.getFullYear()) opts.year = "numeric";
+        return d.toLocaleDateString("en-GB", opts);
+      }
+
+      // One row per server: its own lifetime number and the day it last carried
+      // bytes. The point is to separate "quiet" from "dead" — a shard that has
+      // not moved a byte in a week is a support case, not a number to stare at.
+      function renderTrafficBreakdown() {
+        const list = document.getElementById("traffic-breakdown-list");
+        if (!list) return;
+        const data = trafficDataCache;
+        const envs = (data && Array.isArray(data.env_traffic)) ? data.env_traffic.slice() : [];
+        const rows = envs
+          .map((env) => ({
+            env: env.env,
+            label: envLabel(env.env, data && data.scope),
+            total: (env.uplink || 0) + (env.downlink || 0),
+            last: env.last_active || null,
+          }))
+          .filter((r) => r.total > 0 || r.last)
+          .sort((a, b) => b.total - a.total);
+
+        if (!rows.length) {
+          list.innerHTML =
+            '<div class="traffic-breakdown-empty">No server has carried traffic yet.</div>';
+          return;
+        }
+
+        const now = Date.now();
+        list.innerHTML = rows
+          .map((r) => {
+            const ageDays = r.last ? (now - new Date(r.last).getTime()) / 86400000 : Infinity;
+            const stale = ageDays > 3;
+            return (
+              '<div class="traffic-breakdown-row">' +
+              '<span class="traffic-breakdown-name" title="' + escapeAttr(r.env) + '">' + escapeAttr(r.label) + "</span>" +
+              '<span class="traffic-breakdown-value">' + formatBytes(r.total) + "</span>" +
+              '<span class="traffic-breakdown-when' + (stale ? " stale" : "") + '">' +
+              (r.last ? "active " + escapeAttr(fmtLastActive(r.last)) : "no activity") +
+              "</span>" +
+              "</div>"
+            );
+          })
+          .join("");
+      }
+
+      function escapeAttr(value) {
+        return String(value == null ? "" : value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
       }
 
       function updateTrafficDisplay() {
@@ -4984,21 +5135,31 @@
         }
 
         const total = uplink + downlink;
+        const monthlyTotal = monthlyUplink + monthlyDownlink;
 
-        // The status card shows only what was used; no limit here.
-        document.getElementById("traffic-total").innerText = formatBytes(total);
+        // The status card leads with THIS month: the lifetime number barely moves
+        // once an account has a few hundred GB behind it, so it reads as frozen
+        // even while traffic flows. Lifetime stays visible right under it.
+        const totalEl = document.getElementById("traffic-total");
+        if (totalEl) totalEl.innerText = formatBytes(monthlyTotal);
+        const allTimeEl = document.getElementById("traffic-alltime");
+        if (allTimeEl) allTimeEl.innerText = formatBytes(total) + " total";
 
         // Fill traffic modal
         const setText = (id, val) => {
           const el = document.getElementById(id);
           if (el) el.innerText = formatBytes(val);
         };
+        setText("traffic-month-total", monthlyTotal);
+        setText("traffic-lifetime-total", total);
         setText("traffic-uplink", uplink);
         setText("traffic-downlink", downlink);
         setText("traffic-daily-uplink", dailyUplink);
         setText("traffic-daily-downlink", dailyDownlink);
         setText("traffic-monthly-uplink", monthlyUplink);
         setText("traffic-monthly-downlink", monthlyDownlink);
+
+        renderTrafficBreakdown();
       }
 
       function renderTrafficWidget(data, currentEnv) {
@@ -5348,8 +5509,43 @@
         if (ownLimit === null) return;
         ownNodeQuota = ownLimit;
         applyOwnNodeVisibility();
-        if (ownLimit <= 0) return;
-        refreshSelfhostedLimits(true);
+        // The users card is not tied to the node quota: a reseller whose own
+        // nodes were counted to zero still has child subscriptions to look
+        // after, and `refreshSelfhostedLimits(true)` is the request that already
+        // brings the counters back.
+        refreshSelfhostedLimits(true).then(mountUsersCardIfQuota);
+      }
+
+      /* A reseller is defined by the user quota, not by `plan_kind`: the api
+         hands child subscriptions to any account whose `users.limit` is
+         positive, and a `standard` account with fifty own nodes was exactly
+         that. The new page mounted the card only inside selfhosted mode, so the
+         owner's user list and its revoke buttons disappeared from his cabinet
+         while the users themselves kept working. */
+      function mountUsersCardIfQuota(usage) {
+        const users = (usage && usage.users) || {};
+        const used = Number(users.used) || 0;
+        const limit = Number(users.limit) || 0;
+        // Every account carries a default quota (fcore `DEFAULT_USER_LIMIT` =
+        // 20), so "quota > 0" alone would put an "Users 0/20 · Add user" panel
+        // into every ordinary cabinet — an invitation to hand out access. A
+        // reseller either already has users or was given a quota above the
+        // default; only then is the panel his.
+        if (limit <= 0) return;
+        if (used === 0 && limit <= 20) return;
+        if (
+          !window.FRKNShUsers ||
+          typeof window.FRKNShUsers.mount !== "function"
+        )
+          return;
+        const el = document.getElementById("selfhosted-users");
+        if (el && el.dataset.mounted) return;
+        window.FRKNShUsers.mount({
+          apiBase: API_BASE,
+          subId: getSubId(),
+          state: usage,
+          onChange: () => refreshSelfhostedLimits(),
+        });
       }
 
       /* The row also holds the router-config CTA, which does not depend on the
@@ -7961,6 +8157,246 @@
             !referralModal.classList.contains("hidden")
           ) {
             closeReferralModal();
+          }
+        });
+
+        // Shares modal: whole-subscription links (kind=all). List, create,
+        // revoke — all through the mrkting proxy keyed by the subscription id.
+        const sharesModal = document.getElementById("shares-modal");
+        const openSharesModalBtn = document.getElementById("openSharesModal");
+        const closeSharesModalBtn = document.getElementById("closeSharesModal");
+        const sharesListEl = document.getElementById("shares-list");
+        const sharesErrorEl = document.getElementById("shares-error");
+        const createShareBtn = document.getElementById("create-share-btn");
+        const shareLabelInput = document.getElementById("share-label");
+        const shareDaysInput = document.getElementById("share-days");
+        const shareGbInput = document.getElementById("share-gb");
+        const shareDevicesInput = document.getElementById("share-devices");
+
+        function shareStatusText(row) {
+          if (row.suspended) {
+            const why =
+              row.suspend_reason === "owner_unpaid"
+                ? "subscription inactive"
+                : row.suspend_reason === "link_expired"
+                  ? "expired"
+                  : row.suspend_reason === "traffic_exhausted"
+                    ? "traffic used up"
+                    : "suspended";
+            return `⏸ ${why}`;
+          }
+          return "✅ active";
+        }
+
+        function shareLimitsText(row) {
+          const parts = [];
+          if (row.expires_at) parts.push(`until ${row.expires_at.slice(0, 10)}`);
+          if (row.traffic_limit) parts.push(`${formatBytes(row.traffic_limit)}`);
+          if (row.max_devices) parts.push(`${row.max_devices} devices`);
+          return parts.length ? parts.join(" · ") : "no limits";
+        }
+
+        // The recipient's app understands FRKN deep links only: a bare token is
+        // rejected as an unknown format. A whole-subscription (`all`) or region
+        // (`sub`) link is imported as a shared subscription; a single server
+        // share (`conn`) as one connection with the 4x4 grouped token.
+        function shareLinkFor(row) {
+          const raw = String(row.share_token || "")
+            .toLowerCase()
+            .replace(/\s/g, "");
+          if (!raw) return "";
+          if (row.kind === "all" || row.kind === "sub") {
+            return `frkn://sub/shared/${raw}`;
+          }
+          const grouped = raw.replace(
+            /^(.{4})(.{4})(.{4})(.{4})$/,
+            "$1-$2-$3-$4",
+          );
+          return `frkn://conn/${grouped}`;
+        }
+
+        async function loadShares() {
+          const subId = getSubId();
+          if (!subId || !sharesListEl) return;
+          sharesListEl.innerText = "Loading…";
+          try {
+            const res = await fetch(
+              `${API_BASE}/devices/shares?subscription_id=${encodeURIComponent(subId)}`,
+              { headers: { "X-Trace-Id": generateTraceId() } },
+            );
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              sharesListEl.innerText =
+                data.message || "Failed to load the list";
+              return;
+            }
+            const rows = data.shares || [];
+            if (!rows.length) {
+              sharesListEl.innerText =
+                "No links yet. Create the first one below — your friend gets all of your servers.";
+              return;
+            }
+            sharesListEl.innerHTML = "";
+            rows.forEach((row) => {
+              const line = document.createElement("div");
+              line.style.cssText =
+                "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #333;";
+              const info = document.createElement("div");
+              info.style.cssText = "min-width:0;";
+              const name = document.createElement("b");
+              name.innerText = row.label || "Unnamed";
+              const meta = document.createElement("div");
+              meta.style.cssText = "opacity:0.7;font-size:11px;";
+              meta.innerText = `${shareStatusText(row)} · ${shareLimitsText(row)}`;
+              const link = shareLinkFor(row);
+              const linkLine = document.createElement("div");
+              linkLine.style.cssText =
+                "opacity:0.85;font-size:11px;color:#7fd1ff;word-break:break-all;";
+              linkLine.innerText = link;
+              info.appendChild(name);
+              info.appendChild(meta);
+              if (link) info.appendChild(linkLine);
+              const actions = document.createElement("div");
+              actions.style.cssText = "display:flex;gap:6px;flex-shrink:0;";
+              const copyBtn = document.createElement("button");
+              copyBtn.className = "btn ghost";
+              copyBtn.style.padding = "4px 10px";
+              copyBtn.innerText = "Copy";
+              copyBtn.onclick = () =>
+                copyText(link || row.share_token, "Link copied");
+              const revokeBtn = document.createElement("button");
+              revokeBtn.className = "btn ghost";
+              revokeBtn.style.padding = "4px 10px";
+              revokeBtn.innerText = "Revoke";
+              revokeBtn.onclick = async () => {
+                revokeBtn.disabled = true;
+                try {
+                  const del = await fetch(
+                    `${API_BASE}/devices/share/${encodeURIComponent(row.share_token)}?subscription_id=${encodeURIComponent(subId)}`,
+                    {
+                      method: "DELETE",
+                      headers: { "X-Trace-Id": generateTraceId() },
+                    },
+                  );
+                  if (!del.ok) throw new Error("revoke failed");
+                  showToast("Link revoked");
+                  loadShares();
+                } catch {
+                  revokeBtn.disabled = false;
+                  showToast("Failed to revoke");
+                }
+              };
+              actions.appendChild(copyBtn);
+              actions.appendChild(revokeBtn);
+              line.appendChild(info);
+              line.appendChild(actions);
+              sharesListEl.appendChild(line);
+            });
+          } catch {
+            sharesListEl.innerText = "Failed to load the list";
+          }
+        }
+
+        async function createShare() {
+          const subId = getSubId();
+          if (!subId) {
+            sharesErrorEl.innerText = "No subscription ID";
+            return;
+          }
+          const label = (shareLabelInput.value || "").trim() || "Unnamed";
+          const days = shareDaysInput.value
+            ? parseInt(shareDaysInput.value, 10)
+            : null;
+          const gb = shareGbInput.value
+            ? parseInt(shareGbInput.value, 10)
+            : null;
+          const devices = shareDevicesInput.value
+            ? parseInt(shareDevicesInput.value, 10)
+            : null;
+          sharesErrorEl.innerText = "";
+          createShareBtn.disabled = true;
+          try {
+            const res = await fetch(`${API_BASE}/devices/share/all`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-Trace-Id": generateTraceId(),
+              },
+              body: JSON.stringify({
+                subscription_id: subId,
+                label,
+                days,
+                gb,
+                devices,
+              }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              sharesErrorEl.innerText =
+                data.message || "Failed to create the link";
+              return;
+            }
+            const token = data.response?.share_token || "";
+            shareLabelInput.value = "";
+            shareDaysInput.value = "";
+            shareGbInput.value = "";
+            shareDevicesInput.value = "";
+            if (token) {
+              copyText(
+                shareLinkFor({ kind: "all", share_token: token }),
+                "Link created and copied",
+              );
+            } else {
+              showToast("Link created");
+            }
+            loadShares();
+          } catch {
+            sharesErrorEl.innerText = "Failed to create the link";
+          } finally {
+            createShareBtn.disabled = false;
+          }
+        }
+
+        function openSharesModal() {
+          if (sharesModal) sharesModal.classList.remove("hidden");
+          loadShares();
+        }
+
+        function closeSharesModal() {
+          if (sharesModal) sharesModal.classList.add("hidden");
+        }
+
+        if (openSharesModalBtn) {
+          openSharesModalBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            openSharesModal();
+          });
+        }
+
+        if (closeSharesModalBtn) {
+          closeSharesModalBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            closeSharesModal();
+          });
+        }
+
+        if (createShareBtn) {
+          createShareBtn.addEventListener("click", createShare);
+        }
+
+        if (sharesModal) {
+          sharesModal.addEventListener("click", (e) => {
+            if (e.target === sharesModal) closeSharesModal();
+          });
+        }
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.key === "Escape" &&
+            sharesModal &&
+            !sharesModal.classList.contains("hidden")
+          ) {
+            closeSharesModal();
           }
         });
 
