@@ -1838,6 +1838,14 @@
         color: #ef4444;
       }
 
+      .urgency-banner.gift {
+        background: rgba(52, 211, 153, 0.12);
+        border-color: rgba(52, 211, 153, 0.35);
+        color: #34d399;
+        margin-top: 16px;
+        margin-bottom: 0;
+      }
+
       .quick-start-card {
         background: linear-gradient(
           135deg,
@@ -3752,6 +3760,8 @@
                 </div>
               </div>
             </div>
+
+            <div id="gift-banner" class="hidden"></div>
 
             <div class="traffic-limit-block hidden" id="traffic-limit-block">
               <div class="traffic-limit-title">
@@ -5681,6 +5691,22 @@
         el.innerHTML = "";
       }
 
+      // Free migration days: the api returns gift_days > 0 once the bonus is
+      // granted; show it as a one-line banner in the status card.
+      function renderGiftBanner(data) {
+        const el = document.getElementById("gift-banner");
+        if (!el) return;
+        const days = Number(data && data.gift_days ? data.gift_days : 0) || 0;
+        if (days <= 0) {
+          el.className = "hidden";
+          el.innerHTML = "";
+          return;
+        }
+        const word = days === 1 ? "day" : "days";
+        el.className = "urgency-banner gift";
+        el.innerHTML = `🎁 ${days} free ${word} added to your subscription`;
+      }
+
       function renderSubscriptionData(data, subId, currentEnv) {
         const statusEl = document.getElementById("status-text");
         const daysEl = document.getElementById("days");
@@ -5745,6 +5771,7 @@
           watchOwnServersCard();
         }
         renderPremiumExpiry(data.scope);
+        renderGiftBanner(data);
 
         // Trial and Early Adopter badges
         // Early Adopter badges (Trial больше не раздаём — плашка убрана)
