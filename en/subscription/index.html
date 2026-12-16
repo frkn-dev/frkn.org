@@ -2959,6 +2959,11 @@
         font-size: 12px;
       }
 
+      .share-envs-item-empty {
+        opacity: 0.45;
+        cursor: default;
+      }
+
       .share-envs-hint {
         margin-top: 8px;
         font-size: 12px;
@@ -8334,14 +8339,19 @@
               item.className = "share-envs-item";
               const box = document.createElement("input");
               box.type = "checkbox";
-              box.checked = true;
+              // A segment with no online server would hand the friend an empty
+              // card: show it, but never tick it (it may come back later).
+              const empty = !row.servers;
+              box.checked = !empty;
+              box.disabled = empty;
               box.value = row.env;
               box.setAttribute("data-share-env", row.env);
               const name = document.createElement("span");
               name.textContent = shareSegmentText(row.kind, row.label);
+              if (empty) item.classList.add("share-envs-item-empty");
               const count = document.createElement("span");
               count.className = "share-envs-count";
-              count.textContent = `${row.servers} srv.`;
+              count.textContent = empty ? "no servers" : `${row.servers} srv.`;
               item.appendChild(box);
               item.appendChild(name);
               item.appendChild(count);
