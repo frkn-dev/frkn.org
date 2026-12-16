@@ -2929,6 +2929,63 @@
         height: 15px;
       }
 
+
+      /* Segment selector of the «Ссылка для друга» modal: what the recipient
+         actually gets. Rows are plain labels with a native checkbox so the
+         page keeps working without JS-side styling. */
+      .share-envs {
+        margin: 0 0 14px;
+        padding: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      .share-envs-title {
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+
+      .share-envs-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .share-envs-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+
+      .share-envs-item input {
+        width: 16px;
+        height: 16px;
+        accent-color: #e9534f;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .share-envs-count {
+        margin-left: auto;
+        opacity: 0.6;
+        font-size: 12px;
+      }
+
+      .share-envs-hint {
+        margin-top: 8px;
+        font-size: 12px;
+        color: #e05555;
+      }
+
+      .share-envs-empty {
+        font-size: 12px;
+        opacity: 0.7;
+      }
+
       .renew-modal-title svg {
         width: 20px;
         height: 20px;
@@ -3829,10 +3886,24 @@
 
             <div class="secondary-actions">
               <button class="secondary-btn" id="openSharesModal">
-                <img src="/Images/friends-red.png" alt="" /> Ссылки друзьям
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#e9534f"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+                Ссылка для друга
               </button>
               <button class="secondary-btn" id="openReferralModal">
-                <img src="/Images/friends-red.png" alt="" /> Поделиться с другом
+                <img src="/Images/friends-red.png" alt="" /> Пригласить друга
               </button>
               <button class="secondary-btn" id="openEmailModal">
                 <img src="/Images/mail-white.png" alt="" /> Email
@@ -4486,12 +4557,36 @@
             ×
           </button>
           <h2 class="renew-modal-title">
-            <img src="/Images/friends-white.png" alt="" /> Ссылки друзьям
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
+            Ссылка для друга
           </h2>
           <p class="renew-modal-subtitle">
-            Друг по ссылке получает все твои серверы. Лимиты можно не
-            указывать — тогда ссылка бессрочная и без ограничений.
+            Друг по ссылке получает только отмеченные серверы. Лимиты можно
+            не указывать — тогда ссылка бессрочная и без ограничений.
           </p>
+
+          <!-- Segments the friend gets. Ticked = handed out; rows are drawn
+               from GET /devices/share/envs (premium / own servers / pool). -->
+          <div class="share-envs hidden" id="share-envs-block">
+            <div class="share-envs-title">Что получит друг</div>
+            <div class="share-envs-list" id="share-envs-list"></div>
+            <div class="share-envs-hint hidden" id="share-envs-hint">
+              Отметь хотя бы один сервер.
+            </div>
+          </div>
 
           <div class="ref-code-modal">
             <div id="shares-list" class="small" style="margin-bottom: 12px">
@@ -8456,6 +8551,83 @@
         const shareDaysInput = document.getElementById("share-days");
         const shareGbInput = document.getElementById("share-gb");
         const shareDevicesInput = document.getElementById("share-devices");
+        const shareEnvsBlock = document.getElementById("share-envs-block");
+        const shareEnvsListEl = document.getElementById("share-envs-list");
+        const shareEnvsHintEl = document.getElementById("share-envs-hint");
+
+        // Human names for the segment kinds fcore reports. A shard carries its
+        // own name and has no translation.
+        const SHARE_SEGMENT_LABELS = {
+          premium: "Премиум",
+          selfhosted: "Мои серверы",
+          standard: "Стандарт",
+        };
+
+        function shareSegmentText(kind, label) {
+          return SHARE_SEGMENT_LABELS[kind] || label || kind;
+        }
+
+        // envs of the last loaded segment list, so createShare can tell "все
+        // отмечено" (send no scope at all — new segments get shared too) from
+        // an explicit subset.
+        let shareEnvsAvailable = [];
+
+        async function loadShareEnvs() {
+          const subId = getSubId();
+          if (!subId || !shareEnvsBlock || !shareEnvsListEl) return;
+          shareEnvsBlock.classList.add("hidden");
+          try {
+            const res = await fetch(
+              `${API_BASE}/devices/share/envs?subscription_id=${encodeURIComponent(subId)}`,
+              { headers: { "X-Trace-Id": generateTraceId() } },
+            );
+            const data = await res.json().catch(() => ({}));
+            const rows =
+              (data.response && data.response.envs) || data.envs || [];
+            shareEnvsAvailable = rows.map((r) => r.env);
+            if (!rows.length) return;
+            shareEnvsListEl.innerHTML = "";
+            rows.forEach((row) => {
+              const item = document.createElement("label");
+              item.className = "share-envs-item";
+              const box = document.createElement("input");
+              box.type = "checkbox";
+              box.checked = true;
+              box.value = row.env;
+              box.setAttribute("data-share-env", row.env);
+              const name = document.createElement("span");
+              name.textContent = shareSegmentText(row.kind, row.label);
+              const count = document.createElement("span");
+              count.className = "share-envs-count";
+              count.textContent = `${row.servers} серв.`;
+              item.appendChild(box);
+              item.appendChild(name);
+              item.appendChild(count);
+              shareEnvsListEl.appendChild(item);
+            });
+            if (shareEnvsHintEl) shareEnvsHintEl.classList.add("hidden");
+            shareEnvsBlock.classList.remove("hidden");
+          } catch {
+            // Selector is an enhancement: without it the link is the whole
+            // subscription, exactly as before.
+            shareEnvsBlock.classList.add("hidden");
+          }
+        }
+
+        function selectedShareEnvs() {
+          if (!shareEnvsListEl) return [];
+          return [...shareEnvsListEl.querySelectorAll("input[data-share-env]")]
+            .filter((box) => box.checked)
+            .map((box) => box.getAttribute("data-share-env"));
+        }
+
+        // What a created link hands out, spelled for the owner. A link without
+        // a scope shows every segment, so the line stays empty then.
+        function shareScopeText(row) {
+          const envs = row.scope_envs || [];
+          if (!envs.length) return "";
+          return envs.join(", ");
+        }
 
         function shareStatusText(row) {
           if (row.suspended) {
@@ -8517,7 +8689,7 @@
             const rows = data.shares || [];
             if (!rows.length) {
               sharesListEl.innerText =
-                "Пока нет ссылок. Создай первую ниже — друг получит все твои серверы.";
+                "Пока нет ссылок. Создай первую ниже — друг получит отмеченные серверы.";
               return;
             }
             sharesListEl.innerHTML = "";
@@ -8531,7 +8703,8 @@
               name.innerText = row.label || "Без названия";
               const meta = document.createElement("div");
               meta.style.cssText = "opacity:0.7;font-size:11px;";
-              meta.innerText = `${shareStatusText(row)} · ${shareLimitsText(row)}`;
+              const scopeText = shareScopeText(row);
+              meta.innerText = `${shareStatusText(row)} · ${shareLimitsText(row)}${scopeText ? ` · ${scopeText}` : ""}`;
               const link = shareLinkFor(row);
               const linkLine = document.createElement("div");
               linkLine.style.cssText =
@@ -8597,6 +8770,21 @@
           const devices = shareDevicesInput.value
             ? parseInt(shareDevicesInput.value, 10)
             : null;
+          // All segments ticked = no scope at all: the link then also covers
+          // segments added later. Nothing ticked is a user error, not a link
+          // that silently shows nothing.
+          const pickedEnvs = selectedShareEnvs();
+          const selectorShown =
+            shareEnvsBlock && !shareEnvsBlock.classList.contains("hidden");
+          if (selectorShown && !pickedEnvs.length) {
+            if (shareEnvsHintEl) shareEnvsHintEl.classList.remove("hidden");
+            return;
+          }
+          if (shareEnvsHintEl) shareEnvsHintEl.classList.add("hidden");
+          const envs =
+            selectorShown && pickedEnvs.length < shareEnvsAvailable.length
+              ? pickedEnvs
+              : null;
           sharesErrorEl.innerText = "";
           createShareBtn.disabled = true;
           try {
@@ -8612,6 +8800,7 @@
                 days,
                 gb,
                 devices,
+                envs,
               }),
             });
             const data = await res.json().catch(() => ({}));
@@ -8644,6 +8833,7 @@
         function openSharesModal() {
           if (sharesModal) sharesModal.classList.remove("hidden");
           loadShares();
+          loadShareEnvs();
         }
 
         function closeSharesModal() {
@@ -8666,6 +8856,16 @@
 
         if (createShareBtn) {
           createShareBtn.addEventListener("click", createShare);
+        }
+
+        // Re-ticking a segment clears the "pick at least one" complaint right
+        // away, so the form never argues with a visible tick.
+        if (shareEnvsListEl) {
+          shareEnvsListEl.addEventListener("change", () => {
+            if (shareEnvsHintEl && selectedShareEnvs().length) {
+              shareEnvsHintEl.classList.add("hidden");
+            }
+          });
         }
 
         if (sharesModal) {
