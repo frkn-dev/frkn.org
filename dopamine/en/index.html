@@ -739,10 +739,33 @@
         <div class="version-row">
           <div class="version-stack">
             <details class="version-notes">
-              <summary class="version-badge"><b>v4.8.14.221</b> updated 16.12.2026</summary>
+              <summary class="version-badge"><b>v4.8.14.233</b> updated 18.12.2026</summary>
               <div class="old-pop version-notes-pop">
                 <div class="notes-block">
-                  <div class="notes-ver">4.8.14.221</div>
+                  <div class="notes-ver">4.8.14.233</div>
+                  <div class="notes-plat">Android, iOS, macOS, Windows, Linux</div>
+                  <ul>
+                    <li>Switching protocol no longer asks you to disconnect by hand: tap another protocol pill on the connected server and the app closes the current connection and comes up on the new protocol.</li>
+                    <li>The "elephant" icon is back to the elephant servers only; all other servers show the country flag again.</li>
+                    <li>Random "could not fetch the configuration from the API" errors on connect and on server switches are gone.</li>
+                    <li>The server list refresh can now be cancelled with a Cancel button — with no internet it no longer hangs.</li>
+                    <li>Ukrainian: the traffic and subscription texts are translated.</li>
+                  </ul>
+                </div>
+                <div class="notes-block">
+                  <div class="notes-ver">4.8.14.233</div>
+                  <div class="notes-plat">Android, iOS, macOS, Windows, Linux</div>
+                  <ul>
+                    <li>Servers: the plan pill (Super Duper / Premium / Selfhosted) is now on the list and on the home card; a list row is two lines — pill and ping on top, flag and name below, and the ping no longer shifts the row.</li>
+                    <li>Server order: Premium → Selfhosted → Super Duper → Core, alphabetical inside each tier.</li>
+                    <li>Legacy (v1) servers are hidden and excluded from auto-select once the subscription is served by the new scheme.</li>
+                    <li>Subscription: the screen shows the real plan and traffic limit; traffic and expiry warnings are localised, and the home banner can be dismissed.</li>
+                    <li>If iOS could not read the local settings, the subscription restores itself by its id — no need to re-enter the key.</li>
+                    <li>Ping: the first 3 seconds after connecting are not shown (that is the tunnel warming up, not the network).</li>
+                  </ul>
+                </div>
+                <div class="notes-block">
+                  <div class="notes-ver">4.8.14.233</div>
                   <div class="notes-plat">Android, iOS, macOS, Windows, Linux</div>
                   <ul>
                     <li>Server check: a row the test is still measuring now says "measuring…" instead of a bare dash, so a running pass no longer looks broken.</li>
@@ -1076,10 +1099,10 @@
             <div class="download-name">Android</div>
             <div class="download-hint">
               APK file for manual install<br />
-4.8.14.221
+4.8.14.233
             </div>
             <a
-              href="/dopamine/frkn-dopamine-4.8.14.221.apk"
+              href="/dopamine/frkn-dopamine-4.8.14.233.apk"
               class="download-btn"
               download
             >
@@ -1110,10 +1133,10 @@
             <div class="download-name">TV and older Android</div>
             <div class="download-hint">
               32-bit build<br />
-              4.8.14.221
+              4.8.14.233
             </div>
             <a
-              href="/dopamine/frkn-dopamine-4.8.14.221-armeabi-v7a.apk"
+              href="/dopamine/frkn-dopamine-4.8.14.233-armeabi-v7a.apk"
               class="download-btn"
               download
             >
@@ -1130,7 +1153,7 @@
               </svg>
             </div>
             <div class="download-name">iOS</div>
-            <div class="download-hint">Beta via TestFlight<br />4.8.14.221</div>
+            <div class="download-hint">Beta via TestFlight<br />4.8.14.233</div>
             <a
               href="https://testflight.apple.com/join/g64p8p4h"
               target="_blank"
@@ -1150,9 +1173,9 @@
               </svg>
             </div>
             <div class="download-name">Windows</div>
-            <div class="download-hint">.msi installer<br />4.8.14.221</div>
+            <div class="download-hint">.msi installer<br />4.8.14.233</div>
             <a
-              href="/dopamine/Dopamine-4.8.221-win64.msi"
+              href="/dopamine/Dopamine-4.8.233-win64.msi"
               class="download-btn"
               download
             >
@@ -1169,17 +1192,17 @@
               </svg>
             </div>
             <div class="download-name">macOS</div>
-            <div class="download-hint">.pkg installer<br />4.8.14.221</div>
+            <div class="download-hint">.pkg installer<br />4.8.14.233</div>
             <div class="download-btn-row">
               <a
-                href="/dopamine/Dopamine-arm64-4.8.14.221.pkg"
+                href="/dopamine/Dopamine-arm64-4.8.14.233.pkg"
                 class="download-btn"
                 download
               >
                 Apple Silicon
               </a>
               <a
-                href="/dopamine/Dopamine-intel-4.8.14.221.pkg"
+                href="/dopamine/Dopamine-intel-4.8.14.233.pkg"
                 class="download-btn"
                 download
               >
@@ -1197,9 +1220,9 @@
               </svg>
             </div>
             <div class="download-name">Linux</div>
-            <div class="download-hint">Installer <br />.bin (x64)<br />4.8.14.221</div>
+            <div class="download-hint">Installer <br />.bin (x64)<br />4.8.14.233</div>
             <a
-              href="/dopamine/Dopamine-4.8.14.221-linux-x64.bin"
+              href="/dopamine/Dopamine-4.8.14.233-linux-x64.bin"
               class="download-btn"
               download
             >
