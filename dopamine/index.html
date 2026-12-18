@@ -739,10 +739,33 @@
         <div class="version-row">
           <div class="version-stack">
             <details class="version-notes">
-              <summary class="version-badge"><b>v4.8.14.221</b> обновлено 16.12.2026</summary>
+              <summary class="version-badge"><b>v4.8.14.233</b> обновлено 18.12.2026</summary>
               <div class="old-pop version-notes-pop">
                 <div class="notes-block">
-                  <div class="notes-ver">4.8.14.221</div>
+                  <div class="notes-ver">4.8.14.233</div>
+                  <div class="notes-plat">Android, iOS, macOS, Windows, Linux</div>
+                  <ul>
+                    <li>Смена протокола больше не требует ручного отключения: нажмите другую пилюлю на подключённом сервере — приложение само закроет текущее подключение и поднимется на новом протоколе.</li>
+                    <li>Иконка «слона» осталась только у слоновьих серверов; у остальных снова флаг страны.</li>
+                    <li>Устранены случайные ошибки «не удалось получить конфигурацию из API» при подключении и переключении серверов.</li>
+                    <li>Обновление списка серверов теперь можно отменить кнопкой «Отмена» — если интернета нет, оно больше не висит.</li>
+                    <li>Украинский язык: допереведены тексты про трафик и срок подписки.</li>
+                  </ul>
+                </div>
+                <div class="notes-block">
+                  <div class="notes-ver">4.8.14.233</div>
+                  <div class="notes-plat">Android, iOS, macOS, Windows, Linux</div>
+                  <ul>
+                    <li>Серверы: пилюля тарифа (Super Duper / Premium / Selfhosted) теперь и в списке, и на главной карточке; строка списка стала двухстрочной — пилюля и пинг сверху, имя с флагом снизу, пинг больше не сдвигает строку.</li>
+                    <li>Порядок серверов: Premium → Selfhosted → Super Duper → Core, внутри — по алфавиту.</li>
+                    <li>Серверы старой (v1) схемы больше не показываются и не участвуют в автовыборе, если подписка уже работает по новой схеме.</li>
+                    <li>Подписка: экран показывает реальный тариф и лимит трафика; предупреждения о трафике и сроке подписки — по-русски, баннер на главной закрывается.</li>
+                    <li>Если iOS не смогла прочитать локальные настройки, подписка восстанавливается сама по её id — вводить ключ заново не нужно.</li>
+                    <li>Пинг: первые 3 секунды после подключения не показывается (это прогрев туннеля, а не сеть).</li>
+                  </ul>
+                </div>
+                <div class="notes-block">
+                  <div class="notes-ver">4.8.14.233</div>
                   <div class="notes-plat">Android, iOS, macOS, Windows, Linux</div>
                   <ul>
                     <li>Проверка серверов: строка, которую тест ещё измеряет, теперь пишет «измеряем…» вместо прочерка — видно, что замер идёт, а не сломался.</li>
@@ -1067,10 +1090,10 @@
             <div class="download-name">Android</div>
             <div class="download-hint">
               APK-файл для установки<br />
-4.8.14.221
+4.8.14.233
             </div>
             <a
-              href="/dopamine/frkn-dopamine-4.8.14.221.apk"
+              href="/dopamine/frkn-dopamine-4.8.14.233.apk"
               class="download-btn"
               download
             >
@@ -1101,10 +1124,10 @@
             <div class="download-name">ТВ и старые Android</div>
             <div class="download-hint">
               сборка 32-bit<br />
-              4.8.14.221
+              4.8.14.233
             </div>
             <a
-              href="/dopamine/frkn-dopamine-4.8.14.221-armeabi-v7a.apk"
+              href="/dopamine/frkn-dopamine-4.8.14.233-armeabi-v7a.apk"
               class="download-btn"
               download
             >
@@ -1121,7 +1144,7 @@
               </svg>
             </div>
             <div class="download-name">iOS</div>
-            <div class="download-hint">Бета через TestFlight<br />4.8.14.221</div>
+            <div class="download-hint">Бета через TestFlight<br />4.8.14.233</div>
             <a
               href="https://testflight.apple.com/join/g64p8p4h"
               target="_blank"
@@ -1144,11 +1167,11 @@
             <div class="download-hint">
               Установщик <br />
               .msi<br />
-4.8.14.221
+4.8.14.233
             </div>
 
             <a
-              href="/dopamine/Dopamine-4.8.221-win64.msi"
+              href="/dopamine/Dopamine-4.8.233-win64.msi"
               class="download-btn"
               download
             >
@@ -1165,17 +1188,17 @@
               </svg>
             </div>
             <div class="download-name">macOS</div>
-            <div class="download-hint">Установщик <br />.pkg<br />4.8.14.221</div>
+            <div class="download-hint">Установщик <br />.pkg<br />4.8.14.233</div>
             <div class="download-btn-row">
               <a
-                href="/dopamine/Dopamine-arm64-4.8.14.221.pkg"
+                href="/dopamine/Dopamine-arm64-4.8.14.233.pkg"
                 class="download-btn"
                 download
               >
                 Apple
               </a>
               <a
-                href="/dopamine/Dopamine-intel-4.8.14.221.pkg"
+                href="/dopamine/Dopamine-intel-4.8.14.233.pkg"
                 class="download-btn"
                 download
               >
@@ -1193,9 +1216,9 @@
               </svg>
             </div>
             <div class="download-name">Linux</div>
-            <div class="download-hint">Установщик <br />.bin (x64)<br />4.8.14.221</div>
+            <div class="download-hint">Установщик <br />.bin (x64)<br />4.8.14.233</div>
             <a
-              href="/dopamine/Dopamine-4.8.14.221-linux-x64.bin"
+              href="/dopamine/Dopamine-4.8.14.233-linux-x64.bin"
               class="download-btn"
               download
             >
