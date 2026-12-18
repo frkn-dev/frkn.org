@@ -4492,6 +4492,18 @@
                 />
                 <button type="button" id="renewApplyPromo">Применить</button>
               </div>
+              <div class="renew-field">
+                <label for="renewRefCode"
+                  >Тебя пригласил друг? Вставь его код</label
+                >
+                <input
+                  type="text"
+                  id="renewRefCode"
+                  placeholder="Код друга (необязательно)"
+                  autocomplete="off"
+                />
+                <div id="renewRefHint" class="small" style="display: none"></div>
+              </div>
               <div class="renew-price" id="renewPrice">
                 <span class="renew-price-old" id="renewPriceOld"></span>
                 <span class="renew-price-new" id="renewPriceNew">500 ₽</span>
@@ -4520,28 +4532,50 @@
             ×
           </button>
           <h2 class="renew-modal-title">
-            <img src="/Images/friends-white.png" alt="" /> Приглашай друзей —
-            получай бесплатные дни
+            <img src="/Images/friends-white.png" alt="" /> Пригласи друга —
+            5 ГБ Super Duper каждому
           </h2>
           <p class="renew-modal-subtitle">
-            Поделись ссылкой с другом и получи бонус — 1 месяц бесплатно
+            Друг переходит по твоей ссылке, оплачивает любую подписку — и вы оба
+            получаете по 5 ГБ Super Duper. Количество друзей не ограничено.
           </p>
 
           <div class="ref-code-modal">
-            <div class="ref-code-row">
-              <span class="ref-code-label">Твой реферальный код:</span>
-              <b id="ref-code">...</b>
+            <div class="ref-code-row" style="flex-direction: column; align-items: stretch; gap: 6px">
+              <span class="ref-code-label">Ссылка для друга:</span>
+              <input
+                id="ref-link-text"
+                type="text"
+                readonly
+                class="input"
+                style="width: 100%; font-size: 13px"
+                value="..."
+              />
             </div>
             <div class="subscription-actions">
-              <button id="copy-ref-btn" class="btn ghost">
-                Копировать код
+              <button id="copy-ref-link" class="btn">
+                Скопировать ссылку
               </button>
-              <button id="copy-ref-link" class="btn ghost">
-                Копировать ссылку для друга
+              <button id="copy-ref-btn" class="btn ghost">
+                Скопировать код
               </button>
             </div>
-            <div class="ref-stats small">
-              Вы пригласили: <span id="invited-count">0</span>
+            <div class="ref-code-row" style="margin-top: 10px">
+              <span class="ref-code-label">Твой код:</span>
+              <b id="ref-code">...</b>
+            </div>
+            <div class="ref-stats small" style="margin-top: 10px">
+              Оплатили по твоей ссылке: <b id="paid-count">0</b> · начислено:
+              <b id="granted-count">0 ГБ</b>
+            </div>
+            <div
+              id="ref-eligibility"
+              class="small"
+              style="margin-top: 8px; display: none"
+            ></div>
+            <div class="small" style="margin-top: 8px">
+              Бонус начисляется один раз за друга — после его первой оплаты.
+              Приглашать может только подписка с оплаченным доступом.
             </div>
             <div class="small" style="margin-top: 8px">
               <a href="/referral/" class="text-link"
@@ -6313,15 +6347,29 @@
         const refCode = data.ref_code || subId.slice(-12) || "---";
         const refLink = `${window.location.origin}/pay?ref=${refCode}`;
         document.getElementById("ref-code").innerText = refCode;
-        document.getElementById("invited-count").innerText =
-          data.invited_count || 0;
+        const refLinkInput = document.getElementById("ref-link-text");
+        if (refLinkInput) refLinkInput.value = refLink;
 
-        fetch(`${API_BASE}/referrals?code=${refCode}`)
+        // Referral state comes from the api, not from a counter guess: it
+        // answers whether this subscription may invite at all and how many
+        // friends have already paid through it.
+        const eligibilityNote = document.getElementById("ref-eligibility");
+        fetch(`${API_BASE}/v1/referral/status?subscription_id=${subId}`)
           .then((r) => (r.ok ? r.json() : null))
           .then((refData) => {
-            if (refData && typeof refData.invited_count === "number") {
-              document.getElementById("invited-count").innerText =
-                refData.invited_count;
+            if (!refData) return;
+            const body = refData.response || refData;
+            document.getElementById("paid-count").innerText = body.invited || 0;
+            const gib = Math.round(
+              (body.granted_bytes || 0) / (1024 * 1024 * 1024),
+            );
+            document.getElementById("granted-count").innerText = `${gib} ГБ`;
+            if (eligibilityNote && body.eligible === false) {
+              eligibilityNote.style.display = "block";
+              eligibilityNote.innerHTML =
+                body.reason === "trial_or_free"
+                  ? "Приглашать пока нельзя: триальная подписка бонусов не даёт. Купи любую подписку — и ссылка заработает."
+                  : "Приглашать пока нельзя: нет активного доступа. Продли подписку — и ссылка заработает.";
             }
           })
           .catch(() => {});
@@ -8957,6 +9005,8 @@
         const renewApplyPromoBtn = document.getElementById("renewApplyPromo");
         const renewBtn = document.getElementById("renewBtn");
         const renewError = document.getElementById("renewError");
+        const renewRefCodeInput = document.getElementById("renewRefCode");
+        const renewRefHint = document.getElementById("renewRefHint");
         const renewPriceOld = document.getElementById("renewPriceOld");
         const renewPriceNew = document.getElementById("renewPriceNew");
         let selectedRenewDuration = renewDurationSelect
@@ -8964,6 +9014,43 @@
           : null;
         let appliedRenewPromo = null;
         let currentRenewDiscountedPrice = null;
+
+        // The friend's code is checked as it is typed, so nobody pays while
+        // believing a bonus will land: the api answers whether that code
+        // belongs to a subscription that is allowed to invite.
+        async function checkRenewRefCode() {
+          if (!renewRefCodeInput || !renewRefHint) return;
+          const code = renewRefCodeInput.value.trim();
+          if (!code) {
+            renewRefHint.style.display = "none";
+            renewRefCodeInput.style.borderColor = "";
+            return;
+          }
+          try {
+            const res = await fetch(
+              `${PAYMENT_API_BASE}/check/ref_code?code=${encodeURIComponent(code)}`,
+            );
+            const data = await res.json().catch(() => ({}));
+            renewRefHint.style.display = "block";
+            if (data.valid) {
+              renewRefCodeInput.style.borderColor = "#22c55e";
+              renewRefHint.style.color = "#22c55e";
+              renewRefHint.innerText =
+                "Код принят: после оплаты ты и друг получите по 5 ГБ Super Duper.";
+            } else {
+              renewRefCodeInput.style.borderColor = "#ff4444";
+              renewRefHint.style.color = "#ff4444";
+              renewRefHint.innerText =
+                "Код не подходит: его нет, он просрочен или у друга триальная подписка.";
+            }
+          } catch (e) {
+            renewRefHint.style.display = "none";
+          }
+        }
+        if (renewRefCodeInput) {
+          renewRefCodeInput.addEventListener("blur", checkRenewRefCode);
+          renewRefCodeInput.addEventListener("change", checkRenewRefCode);
+        }
         // Продление только на продукт подписки: срок и цены — из каталога
         // (scripts/plans.js), сменить продукт при продлении нельзя.
         let renewProduct = window.__frknSubProduct || "standard";
@@ -9128,6 +9215,10 @@
                   subscription_id: subId,
                   duration: selectedRenewDuration,
                   promocode: appliedRenewPromo,
+                  // The friend's code rides with the payment that earns the
+                  // bonus: only a paid invitation counts, so it cannot be
+                  // stored earlier.
+                  refCode: (renewRefCodeInput?.value || "").trim() || null,
                 }),
               });
               if (!res.ok) {
