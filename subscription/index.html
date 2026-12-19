@@ -851,6 +851,26 @@
         margin-bottom: 0;
       }
 
+      /* Two different shares must not look alike: this one hands out
+         your own access, the referral CTA signs the friend up. */
+      .share-sub-note {
+        margin: -6px 0 14px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      .share-sub-note b {
+        color: var(--text);
+      }
+
+      .main-link-row .share-sub-btn {
+        white-space: nowrap;
+      }
+
+      .referral-cta {
+        font-weight: 600;
+      }
+
       .subscription-link-row.main-link-row .subscription-actions {
         justify-content: flex-end;
       }
@@ -3914,25 +3934,9 @@
             </div>
 
             <div class="secondary-actions">
-              <button class="secondary-btn" id="openSharesModal">
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#e9534f"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-                </svg>
-                Ссылка для друга
-              </button>
-              <button class="secondary-btn" id="openReferralModal">
-                <img src="/Images/friends-red.png" alt="" /> Пригласить друга
+              <button class="secondary-btn referral-cta" id="openReferralModal">
+                <img src="/Images/friends-red.png" alt="" />
+                Получить 5 ГБ бесплатно
               </button>
               <button class="secondary-btn" id="openEmailModal">
                 <img src="/Images/mail-white.png" alt="" /> Email
@@ -4000,6 +4004,22 @@
                   />
                   Скопировать
                 </button>
+              <button
+                type="button"
+                class="short-link-copy share-sub-btn"
+                id="openSharesModal"
+              >
+                <img
+                  src="/Images/copy-white.png"
+                  alt=""
+                  style="width: 14px; height: 14px; vertical-align: -2px"
+                />
+                Поделиться подпиской
+              </button>
+              </div>
+              <div class="share-sub-note small">
+                <b>Поделиться подпиской:</b> Отдаёте доступ к своим серверам: друг подключается по этой
+            ссылке и тратит ваш трафик. Бонусов за это нет.
               </div>
               <div class="short-link-row hidden" id="short-link-row">
                 <span class="short-link-label"
@@ -4556,12 +4576,12 @@
             ×
           </button>
           <h2 class="renew-modal-title">
-            <img src="/Images/friends-white.png" alt="" /> Пригласи друга —
-            5 ГБ Super Duper каждому
+            Получите 5 ГБ Super Duper
           </h2>
           <p class="renew-modal-subtitle">
-            Друг переходит по твоей ссылке, оплачивает любую подписку — и вы оба
-            получаете по 5 ГБ Super Duper. Количество друзей не ограничено.
+            Это не доступ к вашей подписке. Друг регистрируется и оплачивает
+            любую подписку по вашей ссылке — вы оба получаете по 5 ГБ
+            Super Duper. Количество друзей не ограничено.
           </p>
 
                     <div class="ref-qr-block">
@@ -4571,7 +4591,7 @@
 
           <div class="ref-code-modal">
             <div class="ref-code-row" style="flex-direction: column; align-items: stretch; gap: 6px">
-              <span class="ref-code-label">Ссылка для друга:</span>
+              <span class="ref-code-label">Ссылка для приглашения:</span>
               <input
                 id="ref-link-text"
                 type="text"
@@ -4639,7 +4659,7 @@
               <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
               <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
             </svg>
-            Ссылка для друга
+            Поделиться подпиской
           </h2>
           <p class="renew-modal-subtitle">
             Друг по ссылке получает только отмеченные серверы. Лимиты можно

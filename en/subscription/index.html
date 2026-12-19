@@ -690,6 +690,26 @@
         margin-bottom: 0;
       }
 
+      /* Two different shares must not look alike: this one hands out
+         your own access, the referral CTA signs the friend up. */
+      .share-sub-note {
+        margin: -6px 0 14px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      .share-sub-note b {
+        color: var(--text);
+      }
+
+      .main-link-row .share-sub-btn {
+        white-space: nowrap;
+      }
+
+      .referral-cta {
+        font-weight: 600;
+      }
+
       .subscription-link-row.main-link-row .subscription-actions {
         justify-content: flex-end;
       }
@@ -3896,25 +3916,9 @@
             </div>
 
             <div class="secondary-actions">
-              <button class="secondary-btn" id="openSharesModal">
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#e9534f"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-                </svg>
-                Link for a friend
-              </button>
-              <button class="secondary-btn" id="openReferralModal">
-                <img src="/Images/friends-red.png" alt="" /> Invite a friend
+              <button class="secondary-btn referral-cta" id="openReferralModal">
+                <img src="/Images/friends-red.png" alt="" />
+                Get 5 GB free
               </button>
               <button class="secondary-btn" id="openEmailModal">
                 <img src="/Images/mail-white.png" alt="" /> Email
@@ -3982,6 +3986,22 @@
                   />
                   Copy
                 </button>
+              <button
+                type="button"
+                class="short-link-copy share-sub-btn"
+                id="openSharesModal"
+              >
+                <img
+                  src="/Images/copy-white.png"
+                  alt=""
+                  style="width: 14px; height: 14px; vertical-align: -2px"
+                />
+                Share my subscription
+              </button>
+              </div>
+              <div class="share-sub-note small">
+                <b>Share my subscription:</b> This hands out access to your own servers: your friend connects
+            through this link and spends your traffic. There is no bonus for it.
               </div>
               <div class="short-link-row hidden" id="short-link-row">
                 <span class="short-link-label"
@@ -4524,12 +4544,12 @@
             ×
           </button>
           <h2 class="renew-modal-title">
-            <img src="/Images/friends-white.png" alt="" /> Invite a friend —
-            5 GB of Super Duper each
+            Get 5 GB of Super Duper
           </h2>
           <p class="renew-modal-subtitle">
-            Your friend opens your link and pays for any subscription — you both
-            get 5 GB of Super Duper. There is no limit on how many friends.
+            This is not access to your subscription. Your friend signs up and pays
+            for any subscription through your link — you both get 5 GB of
+            Super Duper. There is no limit on how many friends.
           </p>
 
                     <div class="ref-qr-block">
@@ -4539,7 +4559,7 @@
 
           <div class="ref-code-modal">
             <div class="ref-code-row" style="flex-direction: column; align-items: stretch; gap: 6px">
-              <span class="ref-code-label">Link for your friend:</span>
+              <span class="ref-code-label">Invite link:</span>
               <input
                 id="ref-link-text"
                 type="text"
@@ -4598,7 +4618,7 @@
               <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
               <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
             </svg>
-            Link for a friend
+            Share my subscription
           </h2>
           <p class="renew-modal-subtitle">
             Your friend gets only the servers you tick. Leave the limits empty
