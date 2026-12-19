@@ -2012,6 +2012,104 @@
         line-height: 1.5;
       }
 
+      /* Recommendation block in the device picker: names Dopamine as the
+         supported app and marks the third-party clients as unsupported. */
+      .picker-disclaimer {
+        margin: 0 0 16px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: rgba(91, 124, 250, 0.08);
+        border: 1px solid rgba(91, 124, 250, 0.22);
+      }
+
+      .picker-disclaimer-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: #7ea2ff;
+        margin-bottom: 4px;
+      }
+
+      .picker-disclaimer-text {
+        font-size: 12px;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+
+      .picker-disclaimer-text b {
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      /* Always-on block at the top of the picker: our app and the router door,
+         both visible before the first question. */
+      .picker-hero {
+        margin: 4px 0 18px;
+        padding: 14px 16px;
+        border-radius: 14px;
+        background: rgba(91, 124, 250, 0.08);
+        border: 1px solid rgba(91, 124, 250, 0.28);
+      }
+
+      .picker-hero-text {
+        color: var(--muted);
+        font-size: 12.5px;
+        line-height: 1.55;
+      }
+
+      .picker-hero-text b {
+        color: var(--text);
+        font-weight: 700;
+      }
+
+      .picker-hero-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+
+      .picker-hero-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 14px;
+        border-radius: 10px;
+        border: 1px solid rgba(91, 124, 250, 0.45);
+        background: rgba(91, 124, 250, 0.16);
+        color: #a9bcff;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+      }
+
+      .picker-hero-btn:hover {
+        background: rgba(91, 124, 250, 0.26);
+      }
+
+      .picker-hero-btn.primary {
+        background: #5b7cfa;
+        border-color: #5b7cfa;
+        color: #fff;
+      }
+
+      .picker-hero-btn.primary:hover {
+        background: #6d8bff;
+      }
+
+      /* The block belongs to the app list: before it is usable the step is
+         dimmed, and a highlighted box inside a dimmed step reads as a bug. */
+      #client-step.step-disabled .picker-disclaimer {
+        display: none;
+      }
+
+      /* Protocols without a client choice (AWG, WireGuard, MTProto) show a
+         how-to block instead of the app list — the recommendation has nothing
+         to recommend there. */
+      .picker-disclaimer.is-hidden {
+        display: none;
+      }
+
       @media (max-width: 640px) {
         .quick-start-card {
           padding: 16px;
@@ -3529,6 +3627,26 @@
         font-size: 16px;
       }
 
+      /* Вход в пошаговый разбор: строка под «3 шагами», не кнопка — чтобы не
+         конкурировать с основным действием «Скачать Dopamine». */
+      .ts-help-link {
+        display: block;
+        margin: -4px 0 20px;
+        padding: 10px 14px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.025);
+        color: #4d8cff;
+        font-size: 13px;
+        text-decoration: none;
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+
+      .ts-help-link:hover {
+        background: rgba(0, 102, 255, 0.12);
+        border-color: rgba(0, 102, 255, 0.4);
+      }
+
       .quick-steps {
         display: flex;
         flex-direction: column;
@@ -4097,6 +4215,12 @@
               </div>
             </div>
 
+            <!-- "Not working?" goes to the step-by-step page, not straight to
+                 support: most cases are closed by those steps. -->
+            <a class="ts-help-link" href="/en/troubleshooting/">
+              VPN not working? Go through the steps →
+            </a>
+
             <!-- Account caps: «Own servers N/M» for a normal account and
                  «Servers / Users» in selfhosted mode. -->
             <button
@@ -4284,7 +4408,7 @@
               Generate config
             </button>
             <button type="button" class="secondary-btn router-all" id="routerAll">
-              Download configs for every server (.zip)
+              Create configs for every server (.zip)
             </button>
           </div>
 
@@ -4396,6 +4520,24 @@
             link to use.
           </p>
 
+          <!-- Always visible, before any question: the app we support and the
+               router door. Both used to sit inside the AWG branch only, so a
+               subscription without AWG never saw either. -->
+          <div class="picker-hero" id="picker-hero">
+            <div class="picker-hero-text">
+              Our app is <b>FRKN Dopamine</b>: it knows the protocols and the
+              subscription out of the box. Need a config for a router, TV or
+              another device without the app? It is built in the “For router”
+              button.
+            </div>
+            <div class="picker-hero-actions">
+              <a class="picker-hero-btn primary" href="/en/dopamine">Download Dopamine</a>
+              <button type="button" class="picker-hero-btn js-open-router">
+                For router →
+              </button>
+            </div>
+          </div>
+
           <div class="picker-env-row" id="picker-env-row">
             <span class="picker-env-label">Region:</span>
             <div id="picker-env-switcher" class="picker-env-badges"></div>
@@ -4415,6 +4557,18 @@
                 If unsure, choose AmneziaWG or Hysteria2. Other protocols are
                 for special cases.
               </div>
+              <!-- Below the grid on purpose: the choice stays at the top, and
+                   these two caveats are read after it. -->
+              <div class="step-hint" style="color: var(--muted)">
+                Third-party apps work too, but <b>with no guarantee from us</b> —
+                support exists for FRKN Dopamine only.
+              </div>
+              <div class="step-hint" style="color: var(--muted)">
+                The official AmneziaWG client does not understand a subscription:
+                its configs are created in <b>“For router”</b> with a button —
+                all at once as an archive, or one at a time. Either way the client
+                takes them one file at a time.
+              </div>
             </div>
 
             <div class="step-card step-disabled" id="os-step">
@@ -4427,8 +4581,19 @@
 
             <div class="step-card step-disabled" id="client-step">
               <h4>3. Which app to install?</h4>
+              <!-- Honest framing: Dopamine is the app we build and support;
+                   anything else is a third-party client we hand a link to. -->
+              <div class="picker-disclaimer">
+                <div class="picker-disclaimer-title">We recommend FRKN Dopamine</div>
+                <div class="picker-disclaimer-text">
+                  It is our own app: it knows the protocols and the subscription
+                  out of the box. The alternative apps are third-party —
+                  <b>use them without any guarantee from us</b>: setup, updates
+                  and support exist for Dopamine only.
+                </div>
+              </div>
               <div id="client-options" class="pill-group"></div>
-              <div class="step-hint">
+              <div class="step-hint" id="client-step-hint">
                 Choose a client app that supports your device.
               </div>
             </div>
@@ -4515,6 +4680,18 @@
                   placeholder="Promo code (optional)"
                 />
                 <button type="button" id="renewApplyPromo">Apply</button>
+              </div>
+              <div class="renew-field">
+                <label for="renewRefCode"
+                  >Did a friend invite you? Paste their code</label
+                >
+                <input
+                  type="text"
+                  id="renewRefCode"
+                  placeholder="Friend's code (optional)"
+                  autocomplete="off"
+                />
+                <div id="renewRefHint" class="small" style="display: none"></div>
               </div>
               <div class="renew-price" id="renewPrice">
                 <span class="renew-price-old" id="renewPriceOld"></span>
@@ -4712,6 +4889,23 @@
          no plans at all. */
       const PLANS_FALLBACK = { text: "Buy a key", url: "/en/pay" };
 
+      /* Text of the app-picker disclaimer. Dopamine is our app; the rest are
+         third-party clients we only hand a link to. When the chosen protocol has
+         no Dopamine client at all (Hysteria2), the block says so instead of
+         recommending an app that is not in the list. */
+      const CLIENT_DISCLAIMER = {
+        titleOur: "We recommend FRKN Dopamine",
+        textOur:
+          "It is our own app: it knows the protocols and the subscription out of the box. " +
+          "The alternative apps are third-party — " +
+          "<b>use them without any guarantee from us</b>: setup, updates and support exist for Dopamine only.",
+        titleNoDopamine: "Dopamine does not support {proto}",
+        textNoDopamine:
+          "For this protocol our links work in third-party clients only — " +
+          "<b>use them without any guarantee from us</b>: setup and support exist for Dopamine only. If you want support, choose the “All proxies” protocol.",
+      };
+
+      /* AWG has two doors and no configs in this picker — said under the grid. */
       /* Traffic pair of the plan rows, taken from plans[] of the subscription
          answer (the same source cabinet-plans.js reads). */
       const PLAN_TRAFFIC = { label: "Traffic", unlimited: "No limit" };
@@ -6352,16 +6546,43 @@
         const pickerEnvSwitcher = document.getElementById(
           "picker-env-switcher",
         );
+        // Locations with at least one live protocol: an empty one (dev without
+        // nodes etc.) used to be picked as the context and left the whole picker
+        // blank — no protocols, no OS, no apps.
+        const usable = (l) =>
+          l &&
+          (l.has_xray ||
+            l.hasXray ||
+            l.has_h2 ||
+            l.hasH2 ||
+            l.has_mtproto ||
+            l.hasMtproto ||
+            l.has_wg ||
+            l.hasWg ||
+            l.has_awg ||
+            l.hasAwg);
+        const usableLocations = (data.locations || []).filter(usable);
+        // Default region: the one with the most protocols (a shard without AWG
+        // would hide half the picker), ties broken by the order the API gave.
+        const locScore = (l) =>
+          (l.has_awg || l.hasAwg ? 8 : 0) +
+          (l.has_h2 || l.hasH2 ? 4 : 0) +
+          (l.has_xray || l.hasXray ? 2 : 0) +
+          (l.has_wg || l.hasWg ? 1 : 0) +
+          (l.has_mtproto || l.hasMtproto ? 1 : 0);
+        const bestLocation = usableLocations.reduce(
+          (best, l) => (!best || locScore(l) > locScore(best) ? l : best),
+          null,
+        );
+        if (bestLocation && !usableLocations.some((l) => l.env === currentEnv)) {
+          currentEnv = bestLocation.env;
+        }
+
         if (pickerEnvSwitcher && currentLocations.length > 0) {
           pickerEnvSwitcher.innerHTML = "";
           let pickerEnvCount = 0;
           currentLocations.forEach((l) => {
-            const hasXray = l.has_xray || l.hasXray;
-            const hasH2 = l.has_h2 || l.hasH2;
-            const hasMtproto = l.has_mtproto || l.hasMtproto;
-            const hasWg = l.has_wg || l.hasWg;
-            const hasAwg = l.has_awg || l.hasAwg;
-            if (!hasXray && !hasH2 && !hasMtproto && !hasWg && !hasAwg) return;
+            if (!usable(l)) return;
             const envDescriptions = {
               dev: "Access to foreign services",
               wl: "Access to foreign services when unavailable from mobile operators",
@@ -6394,17 +6615,15 @@
         }
 
         const loc =
-          // Если env не найден в query-параметрах или списке, берём первый доступный регион как безопасный fallback.
-          data.locations?.find((l) => l.env === currentEnv) ||
-          data.locations?.[0];
+          // If the env is gone from the list, fall back to the first location that
+          // actually has a protocol: an empty one would leave the picker blank.
+          usableLocations.find((l) => l.env === currentEnv) || bestLocation;
         if (loc) {
-          console.log(loc);
           const hasXray = loc.has_xray || loc.hasXray;
           const hasH2 = loc.has_h2 || loc.hasH2;
           const hasMtproto = loc.has_mtproto || loc.hasMtproto;
           const hasWg = loc.has_wg || loc.hasWg;
           const hasAwg = loc.has_awg || loc.hasAwg;
-          if (!hasXray && !hasH2 && !hasMtproto && !hasWg && !hasAwg) return;
           currentConnectionContext = {
             id: data.id,
             env: loc.env,
@@ -7240,14 +7459,22 @@
         }
 
         step.classList.remove("step-disabled");
+        const choiceDisclaimer = document.querySelector("#client-step .picker-disclaimer");
+        if (choiceDisclaimer) choiceDisclaimer.classList.remove("is-hidden");
+        const choiceHint = document.getElementById("client-step-hint");
+        if (choiceHint) choiceHint.classList.remove("hidden");
         options.innerHTML = "";
 
         if (["wireguard", "awg", "mtproto"].includes(selectedProtocol)) {
           selectedClientId = null;
+          const noChoiceDisclaimer = document.querySelector("#client-step .picker-disclaimer");
+          if (noChoiceDisclaimer) noChoiceDisclaimer.classList.add("is-hidden");
+          const noChoiceHint = document.getElementById("client-step-hint");
+          if (noChoiceHint) noChoiceHint.classList.add("hidden");
           const instructions = {
             wireguard:
               "Download the official WireGuard app and import the config below.",
-            awg: 'Use the <a href="https://amnezia.org/downloads" target="_blank" rel="noopener noreferrer" style="color: #5b7cfa; text-decoration: underline;">Amnezia VPN</a> app or set up AmneziaWG directly on your <a href="/en/setup/routers/" target="_blank" rel="noopener noreferrer" style="color: #5b7cfa; text-decoration: underline;">router</a>. The config for import is below.',
+            awg: 'Use the <a href="https://amnezia.org/downloads" target="_blank" rel="noopener noreferrer" style="color: #5b7cfa; text-decoration: underline;">Amnezia VPN</a> app or set up AmneziaWG directly on your <a href="/en/setup/routers/" target="_blank" rel="noopener noreferrer" style="color: #5b7cfa; text-decoration: underline;">router</a>.',
             mtproto: "Get free Telegram proxies from our bot — link below.",
           };
           options.innerHTML = `
@@ -7307,12 +7534,47 @@
         happNote.textContent =
           "Happ is not recommended because of RKN blocks.";
         options.appendChild(happNote);
+
+        // The chosen client decides whether this is our app or a third-party
+        // one — say it right under the pills instead of only at the top.
+        const chosen = clients.find((c) => c.id === selectedClientId);
+        if (chosen && chosen.id !== "dopamine") {
+          const thirdParty = document.createElement("div");
+          thirdParty.className = "small";
+          thirdParty.style.marginTop = "8px";
+          thirdParty.style.color = "#e0a253";
+          thirdParty.textContent =
+            "Third-party app: we do not provide setup or support for it, the link below still works.";
+          options.appendChild(thirdParty);
+        }
+
+        // The top block follows the list: with no Dopamine in it (Hysteria2) it
+        // must not recommend an app that cannot be chosen.
+        const disclaimer = document.querySelector("#client-step .picker-disclaimer");
+        if (disclaimer) {
+          const hasDopamine = clients.some((c) => c.id === "dopamine");
+          const title = disclaimer.querySelector(".picker-disclaimer-title");
+          const text = disclaimer.querySelector(".picker-disclaimer-text");
+          if (title && text) {
+            const protoLabel =
+              (AVAILABLE_PROTOCOLS.find((p) => p.id === selectedProtocol) || {}).label || "";
+            title.textContent = hasDopamine
+              ? CLIENT_DISCLAIMER.titleOur
+              : CLIENT_DISCLAIMER.titleNoDopamine.replace("{proto}", protoLabel);
+            text.innerHTML = hasDopamine
+              ? CLIENT_DISCLAIMER.textOur
+              : CLIENT_DISCLAIMER.textNoDopamine;
+          }
+        }
       }
 
       function renderConnectionStep() {
         const step = document.getElementById("connection-step");
         const content = document.getElementById("connection-content");
         if (!step || !content) return;
+        // AWG has no link of its own here: the config is built in the “For
+        // router” modal, so the “Done” step would only repeat that text.
+        step.style.display = "";
 
         const noClientProtocols = ["wireguard", "awg", "mtproto"];
         const requiresClient = !noClientProtocols.includes(selectedProtocol);
@@ -7350,12 +7612,10 @@
         }
 
         if (selectedProtocol === "awg") {
-          content.innerHTML = `<div id="awg-content"></div>`;
-          renderAwg(
-            currentConnectionContext.id,
-            currentConnectionContext.env,
-            currentConnectionContext.has_awg,
-          );
+          // AWG configs are not served in this picker at all: they are built in
+          // the browser behind the “For router” button (step 3 links there).
+          content.innerHTML = "";
+          step.style.display = "none";
           return;
         }
 
@@ -7463,7 +7723,8 @@
 
         if (!currentConnectionContext) {
           step.classList.add("step-disabled");
-          options.innerHTML = "";
+          // Nothing to pick from must be said, not shown as an empty box.
+          options.innerHTML = `<div class="small">No protocol is available for this subscription right now — please contact support.</div>`;
           return;
         }
 
@@ -7528,6 +7789,11 @@
           <span>${p.label}</span>
         </div>
         <div class="protocol-desc">${p.description || ""}</div>
+        ${
+          p.id === "awg"
+            ? `<div class="protocol-desc" style="margin-top: 6px; color: #a9bcff;">In the app, or a config for a router</div>`
+            : ""
+        }
       `;
 
           card.onclick = () => {
@@ -7537,6 +7803,8 @@
             renderClientStep();
             renderConnectionStep();
 
+            // AWG shows its note right under the grid: scroll to the note, not
+            // past it, or the two-doors explanation lands above the viewport.
             document
               .getElementById("os-step")
               ?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -7544,6 +7812,7 @@
 
           options.appendChild(card);
         });
+
       }
 
       // Quick protocol buttons in the collapsed picker card
@@ -7969,105 +8238,6 @@
         });
       }
 
-      // [Interface] keys per official AmneziaWG client version.
-      // 2.0 — what every client since spring 2026 (Google Play) understands:
-      // standard WireGuard + Jc/Jmin/Jmax, S1–S4, H1–H4 (ranges like
-      // "100000-200000" included), I1–I5. 3.1 — plus the AWG 3.0/3.1 keys
-      // (GitHub builds, Aug 2026+). Anything outside the level's list is cut,
-      // so are empty values and comments. [Peer] passes through as-is.
-      const AWG_INTERFACE_KEYS_20 = [
-        "PrivateKey",
-        "Address",
-        "DNS",
-        "MTU",
-        "ListenPort",
-        "Jc",
-        "Jmin",
-        "Jmax",
-        "S1",
-        "S2",
-        "S3",
-        "S4",
-        "H1",
-        "H2",
-        "H3",
-        "H4",
-        "I1",
-        "I2",
-        "I3",
-        "I4",
-        "I5",
-      ];
-      const AWG_INTERFACE_KEYS_31 = AWG_INTERFACE_KEYS_20.concat([
-        "HeaderProtectionKey",
-        "ContentPaddingAddition",
-        "RekeyAfterTime",
-        "RekeyTimeout",
-        "RejectAfterTime",
-        "KeepaliveTimeout",
-        "MaxHandshakeAttempts",
-        "RandomTrailers",
-        "DisableCookies",
-      ]);
-      const AWG_CLIENT_KEYS = {
-        "2.0": new Set(AWG_INTERFACE_KEYS_20.map((k) => k.toLowerCase())),
-        3.1: new Set(AWG_INTERFACE_KEYS_31.map((k) => k.toLowerCase())),
-      };
-
-      // Config for a specific client version. For 2.0 the client-side 3.1
-      // timings (Rekey*, RejectAfterTime, KeepaliveTimeout,
-      // MaxHandshakeAttempts, ContentPaddingAddition, DisableCookies) are just
-      // dropped, but HeaderProtectionKey and RandomTrailers=on must match the
-      // server — without them the config imports but never connects. Such
-      // nodes get blockers and are left out of the 2.x archive.
-      function toAwgClientConfig(config, level = "2.0") {
-        const allowed = AWG_CLIENT_KEYS[level] || AWG_CLIENT_KEYS["2.0"];
-        const out = [];
-        const blockers = [];
-        let inInterface = false;
-        String(config || "")
-          .split(/\r?\n/)
-          .forEach((line) => {
-            const t = line.trim();
-            if (t === "" || t.startsWith("#") || t.startsWith(";")) {
-              if (t === "") out.push("");
-              return;
-            }
-            if (t.startsWith("[")) {
-              inInterface =
-                t.replace(/\s+/g, "").toLowerCase() === "[interface]";
-              out.push(t);
-              return;
-            }
-            const eq = t.indexOf("=");
-            if (eq === -1) return;
-            const key = t.slice(0, eq).trim();
-            const value = t.slice(eq + 1).trim();
-            if (!value) return;
-            if (inInterface) {
-              const k = key.toLowerCase();
-              if (level === "2.0") {
-                if (k === "headerprotectionkey")
-                  blockers.push("HeaderProtectionKey");
-                if (
-                  k === "randomtrailers" &&
-                  /^(on|1|true|t|yes|y)$/i.test(value)
-                ) {
-                  blockers.push("RandomTrailers");
-                }
-              }
-              if (!allowed.has(k)) return;
-            }
-            out.push(`${key} = ${value}`);
-          });
-        const text =
-          out
-            .join("\n")
-            .replace(/\n{3,}/g, "\n\n")
-            .trim() + "\n";
-        return { config: text, blockers };
-      }
-
       // Build + download a zip via JSZip (jsDelivr, same way as qrcode).
       // entries: [{name, content}] -> blob -> a regular <a download>.
       function downloadZip(entries, zipName) {
@@ -8094,152 +8264,7 @@
           });
       }
 
-      function renderAwg(id, env, has) {
-        const container = document.getElementById("awg-content");
-
-        if (!has) {
-          container.innerHTML = `<div class="small">Amnezia WireGuard is unavailable</div>`;
-          return;
-        }
-
-        const url = `${API_BASE}/info/connections/amneziawg?id=${id}&env=${env}`;
-
-        container.innerHTML = `<div class="small">Loading Amnezia WireGuard...</div>`;
-
-        fetch(url)
-          .then((r) => r.json())
-          .then((data) => {
-            const nodes = data.nodes || [];
-            const labels = prepareNodeLabels(
-              nodes.map((n) => ({
-                label: nodeConfigLabel("AmneziaWg", n.label),
-                hostname: n.hostname,
-              })),
-            );
-            const names = awgTunnelNames(
-              nodes.map((n) => nodeConfigLabel("AmneziaWg", n.label)),
-            );
-            const compat = nodes.map((n) => toAwgClientConfig(n.config, "2.0"));
-            const compatIdx = [];
-            const blockedIdx = [];
-            compat.forEach((c, i) =>
-              (c.blockers.length ? blockedIdx : compatIdx).push(i),
-            );
-
-            const allBtnHtml = nodes.length
-              ? `
-              <div style="margin-bottom: 12px; display:flex; gap:10px; flex-wrap:wrap;">
-                <button type="button" class="secondary-btn" id="awg-download-all" title="Every config exactly as served, unchanged">⬇ Download all (${nodes.length} configs, .zip)</button>
-                <button type="button" class="secondary-btn" id="awg-download-all-3x" title="For the AmneziaWG 3.x client (Aug 2026+): every server, 3.1 fields kept">⬇ AmneziaWG 3.x (${nodes.length} configs, .zip)</button>
-                <button type="button" class="secondary-btn" id="awg-download-all-2x" title="For the AmneziaWG 2.x client: AmneziaWG 2.0 fields only, servers with 3.1 obfuscation skipped"${compatIdx.length ? "" : " disabled"}>⬇ AmneziaWG 2.x (${compatIdx.length} of ${nodes.length} configs, .zip)</button>
-              </div>
-              ${blockedIdx.length ? `<p class="small" id="awg-compat-note" style="margin: -4px 0 12px;">Some servers work only with AmneziaWG 3.1 and are not in the 2.x archive.</p>` : ""}
-            `
-              : "";
-
-            const finalNodes = nodes;
-            container.innerHTML = `
-            ${allBtnHtml}
-            <ul class="proxy-list">
-              ${finalNodes
-                .map(
-                  (n, i) => `
-                <li class="proxy-item">
-                  <div class="proxy-label black">
-                    <img src="/Images/wireguard.svg">  ${labels[i]}
-                    <span class="badge">AWG</span>
-                  </div>
-
-                  <div style="display:flex; gap:10px; flex-wrap: wrap;">
-                    <button onclick="copyText(\`${escapeBackticks(n.config)}\`, 'Copied')">
-                      Copy
-                    </button>
-
-                    <button onclick="downloadWG(\`${escapeBackticks(n.config)}\`, '${names[i]}')">
-                      Download
-                    </button>
-
-                    <button type="button" class="qr-toggle" onclick="this.closest('.proxy-item').nextElementSibling.classList.toggle('collapsed')">📷 Show QR</button>
-                  </div>
-                </li>
-
-                <div class="qr-row collapsed" style="margin-bottom: 16px;">
-                  <div class="qr-item">
-                    <span>${labels[i]}</span>
-                    <canvas id="awg-qr-${i}"></canvas>
-                  </div>
-                </div>
-              `,
-                )
-                .join("")}
-            </ul>
-          `;
-
-            nodes.forEach((n, i) => {
-              QRCode.toCanvas(
-                document.getElementById(`awg-qr-${i}`),
-                n.config,
-                {
-                  width: 240,
-                },
-              );
-            });
-
-            const envName = sanitizeZipEntryName(env || "all");
-            const bindZip = (btnId, build, zipName) => {
-              const btn = document.getElementById(btnId);
-              if (btn)
-                btn.addEventListener("click", () =>
-                  downloadZip(build(), zipName),
-                );
-            };
-            bindZip(
-              "awg-download-all",
-              () =>
-                finalNodes.map((n, i) => ({
-                  name: `${names[i]}.conf`,
-                  content: n.config || "",
-                })),
-              `frkn-awg-${envName}.zip`,
-            );
-            bindZip(
-              "awg-download-all-3x",
-              () =>
-                finalNodes.map((n, i) => ({
-                  name: `${names[i]}.conf`,
-                  content: toAwgClientConfig(n.config, "3.1").config,
-                })),
-              `frkn-awg-${envName}-awg3x.zip`,
-            );
-            bindZip(
-              "awg-download-all-2x",
-              () =>
-                compatIdx.map((i) => ({
-                  name: `${names[i]}.conf`,
-                  content: compat[i].config,
-                })),
-              `frkn-awg-${envName}-awg2x.zip`,
-            );
-          })
-          .catch((e) => {
-            console.error(e);
-            container.innerHTML = `<div class="small">Error loading Amnezia WireGuard</div>`;
-          });
-      }
-
       function downloadWG(content, name) {
-        const blob = new Blob([content], { type: "text/plain" });
-        const url = URL.createObjectURL(blob);
-
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${name}.conf`;
-        a.click();
-
-        URL.revokeObjectURL(url);
-      }
-
-      function downloadAWG(content, name) {
         const blob = new Blob([content], { type: "text/plain" });
         const url = URL.createObjectURL(blob);
 
@@ -8850,6 +8875,17 @@
           });
         }
 
+        // From the picker's AWG step to the router config modal: the configs
+        // live there now, and the two modals must not stack.
+        document.addEventListener("click", (e) => {
+          const btn = e.target instanceof Element ? e.target.closest(".js-open-router") : null;
+          if (!btn) return;
+          e.preventDefault();
+          closeDeviceModalFn();
+          const routerBtn = document.getElementById("openRouterModal");
+          if (routerBtn) routerBtn.click();
+        });
+
         document.addEventListener("keydown", (e) => {
           if (
             e.key === "Escape" &&
@@ -9080,6 +9116,46 @@
 
         updateRenewPriceDisplay();
 
+        const renewRefCodeInput = document.getElementById("renewRefCode");
+        const renewRefHint = document.getElementById("renewRefHint");
+
+        // The friend's code is checked as it is typed, so nobody pays while
+        // believing a bonus will land: the api answers whether that code
+        // belongs to a subscription that is allowed to invite.
+        async function checkRenewRefCode() {
+          if (!renewRefCodeInput || !renewRefHint) return;
+          const code = renewRefCodeInput.value.trim();
+          if (!code) {
+            renewRefHint.style.display = "none";
+            renewRefCodeInput.style.borderColor = "";
+            return;
+          }
+          try {
+            const res = await fetch(
+              `${PAYMENT_API_BASE}/check/ref_code?code=${encodeURIComponent(code)}`,
+            );
+            const data = await res.json().catch(() => ({}));
+            renewRefHint.style.display = "block";
+            if (data.valid) {
+              renewRefCodeInput.style.borderColor = "#22c55e";
+              renewRefHint.style.color = "#22c55e";
+              renewRefHint.innerText =
+                "Code accepted: after payment you and your friend get 5 GB of Super Duper each.";
+            } else {
+              renewRefCodeInput.style.borderColor = "#ff4444";
+              renewRefHint.style.color = "#ff4444";
+              renewRefHint.innerText =
+                "This code does not work: it is unknown, expired, or your friend is on a trial.";
+            }
+          } catch (e) {
+            renewRefHint.style.display = "none";
+          }
+        }
+        if (renewRefCodeInput) {
+          renewRefCodeInput.addEventListener("blur", checkRenewRefCode);
+          renewRefCodeInput.addEventListener("change", checkRenewRefCode);
+        }
+
         if (renewBtn) {
           renewBtn.addEventListener("click", async () => {
             renewError.textContent = "";
@@ -9108,6 +9184,9 @@
                     subscription_id: subId,
                     duration: selectedRenewDuration,
                     promocode: appliedRenewPromo,
+                    // The friend's code rides with the payment that earns the
+                    // bonus: only a paid invitation counts.
+                    refCode: (renewRefCodeInput?.value || "").trim() || null,
                   }),
                 },
               );
