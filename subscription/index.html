@@ -3841,6 +3841,7 @@
             </div>
 
             <div id="gift-banner" class="hidden"></div>
+            <div id="referral-bonus-banner" class="hidden"></div>
 
             <div class="traffic-limit-block hidden" id="traffic-limit-block">
               <div class="traffic-limit-title">
@@ -5547,6 +5548,25 @@
         el.innerHTML = `🎁 Вам добавлено ${days} ${word} бесплатно`;
       }
 
+      // Referral bonus: the same line shape as the gift days, in Super Duper
+      // gigabytes. It comes from the referral ledger, so it states what was
+      // actually granted, not what the invite text promised.
+      function renderReferralBonusBanner(data) {
+        const el = document.getElementById("referral-bonus-banner");
+        if (!el) return;
+        const bytes = Number(data && data.referral_bonus_bytes) || 0;
+        const invited = Number(data && data.referral_invited) || 0;
+        if (bytes <= 0) {
+          el.className = "hidden";
+          el.innerHTML = "";
+          return;
+        }
+        const gib = Math.round((bytes / (1024 * 1024 * 1024)) * 10) / 10;
+        const friends = invited === 1 ? "друга" : "друзей";
+        el.className = "urgency-banner gift";
+        el.innerHTML = `🎁 Реферальный бонус: +${gib} ГБ Super Duper за ${invited} ${friends}`;
+      }
+
       function renderSubscriptionData(data, subId, currentEnv) {
         const statusEl = document.getElementById("status-text");
         const daysEl = document.getElementById("days");
@@ -5618,6 +5638,7 @@
         }
         renderPremiumExpiry(data.scope);
         renderGiftBanner(data);
+        renderReferralBonusBanner(data);
 
         // Early Adopter badges (Trial больше не раздаём — плашка убрана)
         const earlyAdopterPill = document.getElementById("early-adopter-pill");
