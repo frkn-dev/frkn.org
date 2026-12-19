@@ -1852,6 +1852,28 @@
         margin-top: 16px;
         margin-bottom: 0;
       }
+      .ref-qr-block {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 14px;
+      }
+      .ref-qr-frame {
+        background: #fff;
+        padding: 8px;
+        border-radius: 10px;
+        line-height: 0;
+      }
+      .ref-qr-frame canvas {
+        display: block;
+      }
+      .ref-qr-hint {
+        font-size: 12px;
+        color: var(--muted, #888);
+        text-align: center;
+        max-width: 260px;
+      }
 
       .quick-start-card {
         background: linear-gradient(
@@ -3841,6 +3863,7 @@
             </div>
 
             <div id="gift-banner" class="hidden"></div>
+            <div id="gift-bytes-banner" class="hidden"></div>
             <div id="referral-bonus-banner" class="hidden"></div>
 
             <div class="traffic-limit-block hidden" id="traffic-limit-block">
@@ -4541,6 +4564,11 @@
             получаете по 5 ГБ Super Duper. Количество друзей не ограничено.
           </p>
 
+                    <div class="ref-qr-block">
+            <div class="ref-qr-frame"><div id="ref-qr"></div></div>
+            <span class="ref-qr-hint">Наведи камеру телефона — откроется оплата с твоим кодом</span>
+          </div>
+
           <div class="ref-code-modal">
             <div class="ref-code-row" style="flex-direction: column; align-items: stretch; gap: 6px">
               <span class="ref-code-label">Ссылка для друга:</span>
@@ -4553,6 +4581,10 @@
                 value="..."
               />
             </div>
+            <div class="ref-code-row" style="margin-top: 10px">
+              <span class="ref-code-label">Твой реферальный код:</span>
+              <b id="ref-code">...</b>
+            </div>
             <div class="subscription-actions">
               <button id="copy-ref-link" class="btn">
                 Скопировать ссылку
@@ -4561,12 +4593,8 @@
                 Скопировать код
               </button>
             </div>
-            <div class="ref-code-row" style="margin-top: 10px">
-              <span class="ref-code-label">Твой код:</span>
-              <b id="ref-code">...</b>
-            </div>
-            <div class="ref-stats small" style="margin-top: 10px">
-              Оплатили по твоей ссылке: <b id="paid-count">0</b> · начислено:
+            <div class="ref-stats small">
+              Оплатили по твоей ссылке: <b id="invited-count">0</b> · начислено:
               <b id="granted-count">0 ГБ</b>
             </div>
             <div
@@ -5567,6 +5595,31 @@
         el.innerHTML = `🎁 Реферальный бонус: +${gib} ГБ Super Duper за ${invited} ${friends}`;
       }
 
+      function renderGiftBytesBanner(data) {
+        const el = document.getElementById("gift-bytes-banner");
+        if (!el) return;
+        const bytes = Number(data && data.gift_bytes ? data.gift_bytes : 0) || 0;
+        if (bytes <= 0) {
+          el.className = "hidden";
+          el.innerHTML = "";
+          return;
+        }
+        const gib = Math.round((bytes / (1024 * 1024 * 1024)) * 10) / 10;
+        el.className = "urgency-banner gift";
+        el.innerHTML = `🎁 Вам добавлено ${gib} ГБ бесплатно`;
+      }
+      function drawRefQr(link) {
+        const box = document.getElementById("ref-qr");
+        if (!box || !link || typeof QRCode === "undefined") return;
+        box.innerHTML = "";
+        const canvas = document.createElement("canvas");
+        box.appendChild(canvas);
+        // 180px scans reliably off a phone screen at arm's length.
+        QRCode.toCanvas(canvas, link, { width: 180, margin: 1 }).catch(() => {
+          box.innerHTML = "";
+        });
+      }
+
       function renderSubscriptionData(data, subId, currentEnv) {
         const statusEl = document.getElementById("status-text");
         const daysEl = document.getElementById("days");
@@ -5638,6 +5691,7 @@
         }
         renderPremiumExpiry(data.scope);
         renderGiftBanner(data);
+        renderGiftBytesBanner(data);
         renderReferralBonusBanner(data);
 
         // Early Adopter badges (Trial больше не раздаём — плашка убрана)
@@ -6370,6 +6424,7 @@
         document.getElementById("ref-code").innerText = refCode;
         const refLinkInput = document.getElementById("ref-link-text");
         if (refLinkInput) refLinkInput.value = refLink;
+        drawRefQr(refLink);
 
         // Referral state comes from the api, not from a counter guess: it
         // answers whether this subscription may invite at all and how many

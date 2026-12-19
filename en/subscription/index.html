@@ -1845,6 +1845,28 @@
         margin-top: 16px;
         margin-bottom: 0;
       }
+      .ref-qr-block {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 14px;
+      }
+      .ref-qr-frame {
+        background: #fff;
+        padding: 8px;
+        border-radius: 10px;
+        line-height: 0;
+      }
+      .ref-qr-frame canvas {
+        display: block;
+      }
+      .ref-qr-hint {
+        font-size: 12px;
+        color: var(--muted, #888);
+        text-align: center;
+        max-width: 260px;
+      }
 
       .quick-start-card {
         background: linear-gradient(
@@ -3823,6 +3845,8 @@
             </div>
 
             <div id="gift-banner" class="hidden"></div>
+            <div id="gift-bytes-banner" class="hidden"></div>
+            <div id="referral-bonus-banner" class="hidden"></div>
 
             <div class="traffic-limit-block hidden" id="traffic-limit-block">
               <div class="traffic-limit-title">
@@ -4500,26 +4524,51 @@
             ×
           </button>
           <h2 class="renew-modal-title">
-            <img src="/Images/friends-white.png" alt="" /> Invite friends — get
-            free days
+            <img src="/Images/friends-white.png" alt="" /> Invite a friend —
+            5 GB of Super Duper each
           </h2>
           <p class="renew-modal-subtitle">
-            Share the link with a friend and get a bonus — 1 month free
+            Your friend opens your link and pays for any subscription — you both
+            get 5 GB of Super Duper. There is no limit on how many friends.
           </p>
 
+                    <div class="ref-qr-block">
+            <div class="ref-qr-frame"><div id="ref-qr"></div></div>
+            <span class="ref-qr-hint">Point a phone camera at it — checkout opens with your code</span>
+          </div>
+
           <div class="ref-code-modal">
-            <div class="ref-code-row">
+            <div class="ref-code-row" style="flex-direction: column; align-items: stretch; gap: 6px">
+              <span class="ref-code-label">Link for your friend:</span>
+              <input
+                id="ref-link-text"
+                type="text"
+                readonly
+                class="input"
+                style="width: 100%; font-size: 13px"
+                value="..."
+              />
+            </div>
+            <div class="ref-code-row" style="margin-top: 10px">
               <span class="ref-code-label">Your referral code:</span>
               <b id="ref-code">...</b>
             </div>
             <div class="subscription-actions">
+              <button id="copy-ref-link" class="btn">Copy link</button>
               <button id="copy-ref-btn" class="btn ghost">Copy code</button>
-              <button id="copy-ref-link" class="btn ghost">
-                Copy friend link
-              </button>
             </div>
             <div class="ref-stats small">
-              You invited: <span id="invited-count">0</span>
+              Paid through your link: <b id="invited-count">0</b> · credited:
+              <b id="granted-count">0 GB</b>
+            </div>
+            <div
+              id="ref-eligibility"
+              class="small"
+              style="margin-top: 8px; display: none"
+            ></div>
+            <div class="small" style="margin-top: 8px">
+              One bonus per friend, after their first payment. Only a
+              subscription with paid access can invite.
             </div>
           </div>
         </div>
@@ -5806,6 +5855,48 @@
         el.innerHTML = `🎁 ${days} free ${word} added to your subscription`;
       }
 
+      function renderGiftBytesBanner(data) {
+        const el = document.getElementById("gift-bytes-banner");
+        if (!el) return;
+        const bytes = Number(data && data.gift_bytes ? data.gift_bytes : 0) || 0;
+        if (bytes <= 0) {
+          el.className = "hidden";
+          el.innerHTML = "";
+          return;
+        }
+        const gib = Math.round((bytes / (1024 * 1024 * 1024)) * 10) / 10;
+        el.className = "urgency-banner gift";
+        el.innerHTML = `🎁 ${gib} GB has been added to you for free`;
+      }
+
+      function renderReferralBonusBanner(data) {
+        const el = document.getElementById("referral-bonus-banner");
+        if (!el) return;
+        const bytes = Number(data && data.referral_bonus_bytes) || 0;
+        const invited = Number(data && data.referral_invited) || 0;
+        if (bytes <= 0) {
+          el.className = "hidden";
+          el.innerHTML = "";
+          return;
+        }
+        const gib = Math.round((bytes / (1024 * 1024 * 1024)) * 10) / 10;
+        const friends = invited === 1 ? "friend" : "friends";
+        el.className = "urgency-banner gift";
+        el.innerHTML = `🎁 Referral bonus: +${gib} GB Super Duper for ${invited} ${friends}`;
+      }
+
+      function drawRefQr(link) {
+        const box = document.getElementById("ref-qr");
+        if (!box || !link || typeof QRCode === "undefined") return;
+        box.innerHTML = "";
+        const canvas = document.createElement("canvas");
+        box.appendChild(canvas);
+        // 180px scans reliably off a phone screen at arm's length.
+        QRCode.toCanvas(canvas, link, { width: 180, margin: 1 }).catch(() => {
+          box.innerHTML = "";
+        });
+      }
+
       function renderSubscriptionData(data, subId, currentEnv) {
         const statusEl = document.getElementById("status-text");
         const daysEl = document.getElementById("days");
@@ -5871,6 +5962,8 @@
         }
         renderPremiumExpiry(data.scope);
         renderGiftBanner(data);
+        renderReferralBonusBanner(data);
+        renderGiftBytesBanner(data);
 
         // Trial and Early Adopter badges
         // Early Adopter badges (Trial больше не раздаём — плашка убрана)
@@ -6203,15 +6296,27 @@
         const refCode = data.ref_code || subId.slice(-12) || "---";
         const refLink = `${window.location.origin}/en/pay?ref=${refCode}`;
         document.getElementById("ref-code").innerText = refCode;
-        document.getElementById("invited-count").innerText =
-          data.invited_count || 0;
+        const refLinkInput = document.getElementById("ref-link-text");
+        if (refLinkInput) refLinkInput.value = refLink;
+        drawRefQr(refLink);
 
-        fetch(`${API_BASE}/referrals?code=${refCode}`)
+        const eligibilityNote = document.getElementById("ref-eligibility");
+        fetch(`${API_BASE}/v1/referral/status?subscription_id=${subId}`)
           .then((r) => (r.ok ? r.json() : null))
           .then((refData) => {
-            if (refData && typeof refData.invited_count === "number") {
-              document.getElementById("invited-count").innerText =
-                refData.invited_count;
+            if (!refData) return;
+            const body = refData.response || refData;
+            document.getElementById("invited-count").innerText = body.invited || 0;
+            const gib = Math.round(
+              (body.granted_bytes || 0) / (1024 * 1024 * 1024),
+            );
+            document.getElementById("granted-count").innerText = `${gib} GB`;
+            if (eligibilityNote && body.eligible === false) {
+              eligibilityNote.style.display = "block";
+              eligibilityNote.innerHTML =
+                body.reason === "trial_or_free"
+                  ? "You cannot invite yet: a trial earns no bonuses. Buy any subscription and the link starts working."
+                  : "You cannot invite yet: there is no active access. Renew and the link starts working.";
             }
           })
           .catch(() => {});
