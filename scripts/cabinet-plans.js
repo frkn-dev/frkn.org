@@ -58,6 +58,11 @@
       sbp: "СБП",
       package: "Пакет",
       gbShort: "ГБ",
+      refLabel: "Тебя пригласил друг? Вставь его код",
+      refPlaceholder: "Код друга (необязательно)",
+      refOk: "Код принят: после оплаты ты и друг получите по 5 ГБ Super Duper.",
+      refInvalid:
+        "Код не подходит: его нет, он просрочен или у друга триальная подписка.",
       liteTitle: "Super Duper — трафик",
       liteSubtitle:
         "Выберите пакет трафика. Оплата картой, СБП или криптой.",
@@ -110,6 +115,11 @@
       sbp: "SBP",
       package: "Package",
       gbShort: "GB",
+      refLabel: "Invited by a friend? Enter their code",
+      refPlaceholder: "Friend's code (optional)",
+      refOk: "Code accepted: after payment you and your friend get 5 GB Super Duper each.",
+      refInvalid:
+        "This code does not work: not found, expired, or the friend's subscription is a trial.",
       liteTitle: "Super Duper — traffic",
       liteSubtitle: "Pick a traffic package. Pay by card, SBP or crypto.",
       liteNow: "Now",
@@ -202,7 +212,11 @@
       ".lite-pack{padding:13px 6px;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,.03);color:var(--text);font:inherit;font-size:13px;text-align:center;cursor:pointer;transition:all .15s ease}" +
       ".lite-pack:hover{border-color:#5b7cfa}" +
       ".lite-pack.active{border-color:#5b7cfa;background:rgba(91,124,250,.16);color:#fff;font-weight:700}" +
-      ".lite-now{font-size:13px;color:var(--muted);margin-bottom:2px}";
+      ".lite-now{font-size:13px;color:var(--muted);margin-bottom:2px}" +
+      ".lite-ref{margin-top:10px;display:flex;flex-direction:column;gap:5px}" +
+      ".lite-ref label{font-size:12px;color:var(--muted)}" +
+      ".lite-ref input{padding:10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.03);color:var(--text);font:inherit;font-size:13px;outline:none}" +
+      ".lite-ref-hint{font-size:12px;min-height:14px}";
     document.head.appendChild(style);
   }
 
@@ -283,6 +297,23 @@
     content.appendChild(sub);
     content.appendChild(now);
     content.appendChild(grid);
+
+    // Most Super Duper sales are top-ups by a Standard customer, so the invite
+    // code has to be as reachable here as it is in the renewal dialog.
+    var refWrap = el("div", "lite-ref");
+    var refLabel = el("label", "", T.refLabel);
+    refLabel.setAttribute("for", "liteRefCode");
+    var refInput = el("input", "");
+    refInput.type = "text";
+    refInput.id = "liteRefCode";
+    refInput.autocomplete = "off";
+    refInput.placeholder = T.refPlaceholder;
+    var refHint = el("div", "lite-ref-hint");
+    refWrap.appendChild(refLabel);
+    refWrap.appendChild(refInput);
+    refWrap.appendChild(refHint);
+    content.appendChild(refWrap);
+
     content.appendChild(payBtn);
     content.appendChild(error);
     wrap.appendChild(content);
@@ -302,6 +333,17 @@
 
     payBtn.addEventListener("click", function () {
       if (payBtn.disabled) return;
+      var code = (refInput.value || "").trim();
+      if (code) {
+        checkLiteRef(refInput, refHint).then(function (ok) {
+          if (!ok) {
+            error.textContent = T.refInvalid;
+            return;
+          }
+          startPurchase(ctx.plan, payBtn, error, ctx.subId, liteGb, ctx.reasonEl, code);
+        });
+        return;
+      }
       startPurchase(ctx.plan, payBtn, error, ctx.subId, liteGb, ctx.reasonEl);
     });
 
@@ -558,6 +600,28 @@
     throw new Error(T.failed);
   }
 
+  /* Same verdict the api gave at checkout: a code that belongs to a trial or
+   * an expired subscription earns nothing, and paying while believing the
+   * opposite is worse than a red field. */
+  function checkLiteRef(input, hint) {
+    var code = (input.value || "").trim();
+    if (!code) return Promise.resolve(true);
+    return fetch(apiBase() + "/check/ref_code?code=" + encodeURIComponent(code))
+      .then(function (r) {
+        return r.ok ? r.json() : {};
+      })
+      .then(function (data) {
+        var ok = data && data.valid === true;
+        input.style.borderColor = ok ? "#22c55e" : "#ff4444";
+        hint.textContent = ok ? T.refOk : T.refInvalid;
+        hint.style.color = ok ? "#22c55e" : "#ff4444";
+        return ok;
+      })
+      .catch(function () {
+        return true;
+      });
+  }
+
   function openRenewDialog() {
     var renew = document.getElementById("renew-modal");
     if (renew) renew.classList.remove("hidden");
@@ -566,7 +630,7 @@
   /* `gib` is the Super Duper package the dialog picked; 0 for every other plan.
    * The gateway prices that package from its own catalogue, so the charge always
    * matches the button the buyer pressed. */
-  async function startPurchase(plan, btn, note, subId, gib, reasonEl) {
+  async function startPurchase(plan, btn, note, subId, gib, reasonEl, refCode) {
     note.textContent = "";
     var label = btn.textContent;
     var refused = false;
@@ -612,6 +676,12 @@
           note.textContent = T.soonNote;
         }
         return;
+      }
+      // The friend's code rides in the gateway body: the bonus belongs to the
+      // payment, so it can only be attached here, not stored earlier.
+      if (refCode) {
+        payment.body = payment.body || {};
+        payment.body.refCode = refCode;
       }
       await pay(payment, "platega");
     } catch (e) {
