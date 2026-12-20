@@ -3985,6 +3985,7 @@
             <div id="gift-banner" class="hidden"></div>
             <div id="gift-bytes-banner" class="hidden"></div>
             <div id="referral-bonus-banner" class="hidden"></div>
+            <div id="referral-received-banner" class="hidden"></div>
 
             <div class="traffic-limit-block hidden" id="traffic-limit-block">
               <div class="traffic-limit-title">
@@ -6111,6 +6112,22 @@
         });
       }
 
+      // The invited side of the same bonus: this subscription paid through a
+      // friend's code and got Super Duper gigabytes for it.
+      function renderReferralReceivedBanner(data) {
+        const el = document.getElementById("referral-received-banner");
+        if (!el) return;
+        const bytes = Number(data && data.referral_received_bytes) || 0;
+        if (bytes <= 0) {
+          el.className = "hidden";
+          el.innerHTML = "";
+          return;
+        }
+        const gib = Math.round((bytes / (1024 * 1024 * 1024)) * 10) / 10;
+        el.className = "urgency-banner gift";
+        el.innerHTML = `🎁 ${gib} GB of Super Duper added for being invited`;
+      }
+
       function renderSubscriptionData(data, subId, currentEnv) {
         const statusEl = document.getElementById("status-text");
         const daysEl = document.getElementById("days");
@@ -6177,6 +6194,7 @@
         renderPremiumExpiry(data.scope);
         renderGiftBanner(data);
         renderReferralBonusBanner(data);
+        renderReferralReceivedBanner(data);
         renderGiftBytesBanner(data);
 
         // Trial and Early Adopter badges
