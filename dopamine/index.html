@@ -739,9 +739,41 @@
         <div class="version-row">
           <div class="version-stack">
             <details class="version-notes">
-              <summary class="version-badge"><b>v4.8.14.233</b> обновлено 18.12.2026</summary>
+              <summary class="version-badge"><b>v4.8.14.238</b> обновлено 20.12.2026</summary>
               <div class="old-pop version-notes-pop">
                 <div class="notes-block">
+                  <div class="notes-ver">4.8.14.238</div>
+                  <div class="notes-plat">Android, iOS, macOS, Windows, Linux</div>
+                  <ul>
+                    <li>Новая метка на карточке сервера: версия AmneziaWG — «AWG 3.1», «AWG 3.0» или «AWG 2.0». Видно, какое ядро стоит за локацией, рядом с меткой Premium / Super Duper.</li>
+                  </ul>
+                </div>
+                <div class="notes-block">
+                  <div class="notes-ver">4.8.14.237</div>
+                  <div class="notes-plat">Android, iOS, macOS, Windows, Linux</div>
+                  <ul>
+                    <li>Исправлено: если вы добавили свой сервер из .conf или VLESS-ссылки, список серверов больше не открывается пустым — импортированный сервер виден в списке и выбирается вручную.</li>
+                  </ul>
+                </div>
+                <div class="notes-block">
+                  <div class="notes-ver">4.8.14.236</div>
+                  <div class="notes-plat">Android, iOS, macOS, Windows, Linux</div>
+                  <ul>
+                    <li>«Пригласить друга»: экран с вашим реферальным кодом, QR-кодом и кнопкой «Поделиться» — 5 ГБ Super Duper вам и другу после его первой оплаты по вашей ссылке.</li>
+                    <li>Свой сервер из .conf или VLESS-ссылки больше не исчезает из списка, если в подписке есть серверы новой схемы: в 4.8.14.234 этот фикс не срабатывал.</li>
+                    <li>hysteria2: соединение не обрывается при простое — клиент держит QUIC-keepalive 10 с, и сервер больше не закрывает его через 30 с.</li>
+                    <li>Русский и украинский: допереведены экран приглашения и подписи проверки скорости.</li>
+                  </ul>
+                </div>
+                <div class="notes-block">
+                  <div class="notes-ver">4.8.14.234</div>
+                  <div class="notes-plat">Android, iOS, macOS, Windows, Linux</div>
+                  <ul>
+                    <li>Исправлено: собственный WireGuard-сервер, добавленный импортом .conf, больше не пропадает из списка, если в подписке уже есть серверы новой схемы.</li>
+                    <li>Добавление своего конфига больше не требует удалять подписку.</li>
+                  </ul>
+                </div>
+                                <div class="notes-block">
                   <div class="notes-ver">4.8.14.233</div>
                   <div class="notes-plat">Android, iOS, macOS, Windows, Linux</div>
                   <ul>
@@ -1090,10 +1122,10 @@
             <div class="download-name">Android</div>
             <div class="download-hint">
               APK-файл для установки<br />
-4.8.14.233
+4.8.14.238
             </div>
             <a
-              href="/dopamine/frkn-dopamine-4.8.14.233.apk"
+              href="/dopamine/frkn-dopamine-4.8.14.238.apk"
               class="download-btn"
               download
             >
@@ -1124,10 +1156,10 @@
             <div class="download-name">ТВ и старые Android</div>
             <div class="download-hint">
               сборка 32-bit<br />
-              4.8.14.233
+              4.8.14.238
             </div>
             <a
-              href="/dopamine/frkn-dopamine-4.8.14.233-armeabi-v7a.apk"
+              href="/dopamine/frkn-dopamine-4.8.14.238-armeabi-v7a.apk"
               class="download-btn"
               download
             >
@@ -1144,7 +1176,7 @@
               </svg>
             </div>
             <div class="download-name">iOS</div>
-            <div class="download-hint">Бета через TestFlight<br />4.8.14.233</div>
+            <div class="download-hint">Бета через TestFlight<br />4.8.14.238</div>
             <a
               href="https://testflight.apple.com/join/g64p8p4h"
               target="_blank"
@@ -1167,11 +1199,11 @@
             <div class="download-hint">
               Установщик <br />
               .msi<br />
-4.8.14.233
+4.8.14.238
             </div>
 
             <a
-              href="/dopamine/Dopamine-4.8.233-win64.msi"
+              href="/dopamine/Dopamine-4.8.238-win64.msi"
               class="download-btn"
               download
             >
@@ -1188,17 +1220,17 @@
               </svg>
             </div>
             <div class="download-name">macOS</div>
-            <div class="download-hint">Установщик <br />.pkg<br />4.8.14.233</div>
+            <div class="download-hint">Установщик <br />.pkg<br />4.8.14.238</div>
             <div class="download-btn-row">
               <a
-                href="/dopamine/Dopamine-arm64-4.8.14.233.pkg"
+                href="/dopamine/Dopamine-arm64-4.8.14.238.pkg"
                 class="download-btn"
                 download
               >
                 Apple
               </a>
               <a
-                href="/dopamine/Dopamine-intel-4.8.14.233.pkg"
+                href="/dopamine/Dopamine-intel-4.8.14.238.pkg"
                 class="download-btn"
                 download
               >
@@ -1216,9 +1248,9 @@
               </svg>
             </div>
             <div class="download-name">Linux</div>
-            <div class="download-hint">Установщик <br />.bin (x64)<br />4.8.14.233</div>
+            <div class="download-hint">Установщик <br />.bin (x64)<br />4.8.14.238</div>
             <a
-              href="/dopamine/Dopamine-4.8.14.233-linux-x64.bin"
+              href="/dopamine/Dopamine-4.8.14.238-linux-x64.bin"
               class="download-btn"
               download
             >
