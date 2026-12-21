@@ -6885,6 +6885,27 @@
           ["i1", "i2", "i3", "i4", "i5"].forEach((key) => {
             if (obf[key]) lines.push(key.toUpperCase() + " = " + obf[key]);
           });
+          // AWG 3.1: with RandomTrailers on at the server, transport packets are
+          // matched against the handshake ranges and dropped unless the client
+          // opts in too — the tunnel handshakes and then carries no traffic.
+          // Only "on" is written: the flags default to off and older clients
+          // reject the keys outright.
+          if (obf.random_trailers === true) lines.push("RandomTrailers = on");
+          if (obf.disable_cookies === true) lines.push("DisableCookies = on");
+          // AWG 3.0 device-level params, emitted only when the node sets them.
+          [
+            ["header_protection_key", "HeaderProtectionKey"],
+            ["content_padding_addition", "ContentPaddingAddition"],
+            ["rekey_after_time", "RekeyAfterTime"],
+            ["rekey_timeout", "RekeyTimeout"],
+            ["reject_after_time", "RejectAfterTime"],
+            ["keepalive_timeout", "KeepaliveTimeout"],
+            ["max_handshake_attempts", "MaxHandshakeAttempts"],
+          ].forEach(([key, name]) => {
+            const v = obf[key];
+            if (v === undefined || v === null || v === "") return;
+            lines.push(name + " = " + v);
+          });
           lines.push(
             "",
             "[Peer]",
