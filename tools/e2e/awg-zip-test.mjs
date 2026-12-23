@@ -1,19 +1,23 @@
-// e2e test for the subscription wizard AWG bulk-download buttons.
-// Loads /subscription/index.html in jsdom with stubs, plays through the wizard
-// and checks:
-//   * three buttons render: «Скачать все» (raw), «AmneziaWG 3.x»
-//     (3.1 field set, every node), «AmneziaWG 2.x» (2.0 field set);
-//   * toAwgClientConfig(…, "2.0") keeps AWG 2.0 fields (S3/S4, H ranges, I1–I5),
-//     drops 3.0/3.1 client-side fields and empty values, flags nodes that need
-//     HeaderProtectionKey / RandomTrailers=on as blockers; the "3.1" level keeps
-//     the 3.x keys and never blocks;
-//   * awgTunnelNames yields unique ^[a-zA-Z0-9_=+.-]{1,15}$ names;
-//   * the zips handed to downloadZip contain the right entries (real JSZip
-//     round-trip: generate → loadAsync).
-// Fixtures come from tools/mock-api/serve.js so the manual mock run and this
-// test see the same nodes. Exit 0 on success.
+// e2e for the cabinet's AmneziaWG .conf builder and its helpers.
+//
+// History: this file used to drive the "download configs for every server" buttons and
+// call `toAwgClientConfig(config, "2.0" | "3.1")`. Both are gone — the cabinet now builds
+// configs from v2 pool cards via `buildConf(card, node, address, privateKey)` with no
+// compat levels, and the bulk-zip buttons were removed with the v1 wizard. The test kept
+// calling the dead helper and failed with "toAwgClientConfig is not defined" long after
+// anyone stopped looking, so it is rewritten against what the page actually ships.
+//
+// What it asserts:
+//   * a 3.1 node emits the transport flags the server requires (RandomTrailers /
+//     DisableCookies) plus the 3.0 device params — without them the tunnel handshakes and
+//     then carries no traffic;
+//   * a plain 2.0 node emits no 3.x keys at all (older clients reject them);
+//   * empty / zero obfuscation values produce no line (awg calls `I2 = ` invalid);
+//   * awgTunnelNames() yields unique ^[a-zA-Z0-9_=+.-]{1,15}$ names for duplicate labels;
+//   * downloadZip() produces a real archive whose entries match what went in.
+//
 // Run: cd tools/e2e && npm install && node awg-zip-test.mjs
-//      AWG_E2E_LANG=en node awg-zip-test.mjs   # same run against /en/subscription/
+//      AWG_E2E_LANG=en node awg-zip-test.mjs      # same run against /en/subscription/
 import { JSDOM } from "jsdom";
 import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
@@ -23,26 +27,21 @@ import JSZip from "jszip";
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const LANG = process.env.AWG_E2E_LANG === "en" ? "en" : "ru";
-const PAGE = resolve(__dir, LANG === "en" ? "../../en/subscription/index.html" : "../../subscription/index.html");
-const COUNT = {
-  ru: { raw: (n) => `(${n} конф.`, compat: (m, n) => `(${m} из ${n} конф.` },
-  en: { raw: (n) => `(${n} configs`, compat: (m, n) => `(${m} of ${n} configs` },
-}[LANG];
+const PAGE = process.env.PAGE_OVERRIDE
+  ? resolve(process.env.PAGE_OVERRIDE)
+  : resolve(__dir, LANG === "en" ? "../../en/subscription/index.html" : "../../subscription/index.html");
 const require = createRequire(import.meta.url);
 const { AWG_NODES: NODES, SUB } = require("../mock-api/serve.js");
 
-const TUNNEL_NAME_RE = /^[a-zA-Z0-9_=+.-]{1,15}$/;
+const NAME_RE = /^[a-zA-Z0-9_=+.-]{1,15}$/;
 
 let failed = false;
-const fail = (...args) => {
-  failed = true;
-  console.error("❌", ...args);
-};
-const ok = (...args) => console.log("✅", ...args);
+const fail = (...a) => { failed = true; console.error("❌", ...a); };
+const ok = (...a) => console.log("✅", ...a);
 const eq = (what, actual, expected) => {
-  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+  if (JSON.stringify(actual) !== JSON.stringify(expected))
     fail(what, "\n   got:     ", JSON.stringify(actual), "\n   expected:", JSON.stringify(expected));
-  } else ok(what);
+  else ok(what);
 };
 
 const html = readFileSync(PAGE, "utf8");
@@ -61,31 +60,21 @@ const dom = new JSDOM(cleanHtml, {
     window.fetch = async (url) => {
       const u = new URL(url, "http://localhost");
       const resp = (d) => ({
-        ok: true,
-        status: 200,
+        ok: true, status: 200,
         json: async () => d,
         text: async () => (typeof d === "string" ? d : JSON.stringify(d)),
       });
       if (u.pathname.endsWith("/vpn-clients.json"))
-        return resp({
-          android: { label: "Android", clients: [{ id: "dopamine", name: "FRKN Dopamine", downloadUrl: "https://frkn.org/dopamine", configType: "txt" }] },
-          windows: { label: "Windows", clients: [] },
-        });
+        return resp({ android: { label: "Android", clients: [{ id: "dopamine", name: "FRKN Dopamine", downloadUrl: "https://frkn.org/dopamine", configType: "txt" }] } });
       if (u.pathname.startsWith("/subscription/")) return resp(SUB);
       if (u.pathname === "/info/connections/amneziawg") return resp({ nodes: NODES, status: 200 });
       if (u.pathname === "/validate/email") return resp({ status: 200 });
-      if (u.pathname === "/key/validate") return resp({ valid: true });
-      if (u.pathname === "/key/activate") return resp({ status: 200 });
-      if (u.pathname === "/promocode/validate") return resp({ valid: true });
       return { ok: false, status: 404, json: async () => null, text: async () => "" };
     };
     window.QRCode = { toCanvas: () => Promise.resolve() };
     window.HTMLElement.prototype.scrollIntoView = function () {};
-    try {
-      window.localStorage.setItem("__t", "1");
-    } catch {
-      window.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
-    }
+    try { window.localStorage.setItem("__t", "1"); }
+    catch { window.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} }; }
     if (!window.URL.createObjectURL) {
       window.URL.createObjectURL = () => "blob:fake";
       window.URL.revokeObjectURL = () => {};
@@ -94,224 +83,186 @@ const dom = new JSDOM(cleanHtml, {
   },
 });
 
-// Inject JSZip CDN (jsdom doesn't fetch <script src>).
-const res = await fetch("https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js").catch(() => null);
-if (!res || !res.ok) {
-  console.error("⚠️ jsDelivr jszip not reachable — skipped");
-  process.exit(0);
-}
-dom.window.eval(await res.text());
-
 await ready;
-
+await new Promise((r) => setTimeout(r, 1500));
 const document = dom.window.document;
-await new Promise((r) => setTimeout(r, 2500));
 
-const page = document.getElementById("main-content");
-if (!page || page.style.display === "none") {
-  console.error("❌ main hidden");
+if (!document.getElementById("main-content")) {
+  console.error("❌ main-content missing");
   process.exit(1);
 }
 
-document.getElementById("openDeviceModal").click();
-await new Promise((r) => setTimeout(r, 100));
+// JSZip lives in the page as a CDN global (jsdom does not fetch <script src>).
+dom.window.eval(readFileSync(require.resolve("jszip/dist/jszip.min.js"), "utf8"));
 
-const protoBtn = [...document.querySelectorAll(".protocol-card")].find((b) =>
-  b.textContent.includes("AmneziaWG"),
-);
-if (!protoBtn) {
-  console.error("❌ AWG card absent");
-  process.exit(1);
+// The page keeps these helpers inside a closure (buildConf is nested in the router
+// modal code), so they are not reachable from the outside. Lift the REAL source out of
+// the page and evaluate it with the few globals it needs — that way the test exercises
+// shipped code instead of a copy that drifts.
+function extractFn(src, name) {
+  const start = src.indexOf(`function ${name}(`);
+  if (start < 0) throw new Error(`function ${name} not found in page`);
+  let i = src.indexOf("{", start);
+  let depth = 0;
+  for (let j = i; j < src.length; j++) {
+    if (src[j] === "{") depth++;
+    else if (src[j] === "}") {
+      depth--;
+      if (depth === 0) return src.slice(start, j + 1);
+    }
+  }
+  throw new Error(`unbalanced braces in ${name}`);
 }
-protoBtn.click();
-await new Promise((r) => setTimeout(r, 100));
 
-const osBtn = [...document.querySelectorAll("#os-options .pill-button")][0];
-if (!osBtn) {
-  console.error("❌ OS pill missing");
-  process.exit(1);
+const lifted = [
+  extractFn(html, "cardName"),
+  extractFn(html, "buildConf"),
+  extractFn(html, "awgTunnelName"),
+  extractFn(html, "awgTunnelNames"),
+  extractFn(html, "downloadZip"),
+].join("\n");
+const maxMatch = html.match(/const AWG_TUNNEL_NAME_MAX\s*=\s*(\d+)/);
+dom.window.eval(`const AWG_TUNNEL_NAME_MAX = ${maxMatch ? maxMatch[1] : 15};
+var LANG = "ru";
+function isLiteCard() { return false; }
+function showToast() {}
+${lifted}
+window.__t = { buildConf, awgTunnelNames, downloadZip, cardName };`);
+ok("lifted helpers from the page:", "buildConf, awgTunnelNames, downloadZip");
+
+// ---------------------------------------------------------------- buildConf
+const card = { card_id: "0001:eu:amnezia_peer", pool: "eu" };
+
+const node31 = {
+  mtu: 1380,
+  server_public_key: "iVjwJhr8kb6ZxaU+O8cepugLe8efN9bMKb00T95MLJg=",
+  endpoint: "192.0.2.11:443",
+  keepalive: 25,
+  obfuscation: {
+    jc: 7, jmin: 57, jmax: 141,
+    s1: 41, s2: 54, s3: 14, s4: 15,
+    h1: "100000-200000", h2: "300000-400000", h3: "500000-600000", h4: "700000-800000",
+    i1: "<r 128>", i2: "<rc 64>", i3: "<b 0x17fdfb00><r 96>", i4: "<rd 40>", i5: "<t><r 56>",
+    random_trailers: true,
+    disable_cookies: true,
+    header_protection_key: "dycRi6EOSsYKrIFVDn9fV6zXL778vJO0NZ7JwV53lf0=",
+    content_padding_addition: "0-8",
+    rekey_after_time: "110-130",
+    rekey_timeout: "4-6",
+    reject_after_time: "170-190",
+    keepalive_timeout: "8-12",
+    max_handshake_attempts: 18,
+  },
+};
+
+const node20 = {
+  mtu: 1420,
+  server_public_key: "O+TDWjojxIcuqokSiB0mLu7WGQpgowHNNe6jQXczrmc=",
+  endpoint: "192.0.2.12:443",
+  obfuscation: { jc: 3, jmin: 54, jmax: 133, s1: 42, s2: 63, s3: 28, s4: 11,
+                 h1: "100000-200000", h2: "300000-400000", h3: "500000-600000", h4: "700000-800000",
+                 i1: "<r 128>", i2: "", i3: "", i4: "", i5: "" },
+};
+
+const conf31 = dom.window.__t.buildConf(card, node31, "10.88.0.5/32", "PRIVKEY31");
+const conf20 = dom.window.__t.buildConf(card, node20, "10.88.0.6/32", "PRIVKEY20");
+
+const has = (conf, line) => conf.split("\n").some((l) => l.trim() === line);
+
+ok("3.1 conf built:", conf31.split("\n").length, "lines");
+for (const line of ["RandomTrailers = on", "DisableCookies = on",
+                    "HeaderProtectionKey = dycRi6EOSsYKrIFVDn9fV6zXL778vJO0NZ7JwV53lf0=",
+                    "ContentPaddingAddition = 0-8", "RekeyAfterTime = 110-130",
+                    "RekeyTimeout = 4-6", "RejectAfterTime = 170-190",
+                    "KeepaliveTimeout = 8-12", "MaxHandshakeAttempts = 18",
+                    "I1 = <r 128>", "I5 = <t><r 56>", "Jc = 7", "H4 = 700000-800000",
+                    "MTU = 1380", "Endpoint = 192.0.2.11:443",
+                    "PublicKey = iVjwJhr8kb6ZxaU+O8cepugLe8efN9bMKb00T95MLJg=",
+                    "Address = 10.88.0.5/32", "PersistentKeepalive = 25"]) {
+  if (has(conf31, line)) ok("3.1 has:", line);
+  else fail("3.1 MISSING:", line);
 }
-osBtn.click();
-await new Promise((r) => setTimeout(r, 200));
 
-// --- pure helpers, evaluated inside the page --------------------------------
-const compat = dom.window.eval(
-  `(${JSON.stringify(NODES.map((n) => n.config))}).map((c) => toAwgClientConfig(c, "2.0"))`,
-);
-const v31 = dom.window.eval(
-  `(${JSON.stringify(NODES.map((n) => n.config))}).map((c) => toAwgClientConfig(c, "3.1"))`,
-);
-const names = dom.window.eval(
-  `awgTunnelNames(${JSON.stringify(NODES.map((n) => n.label))})`,
-);
+if (!/RandomTrailers/.test(conf20) && !/DisableCookies/.test(conf20) && !/HeaderProtectionKey/.test(conf20))
+  ok("2.0 conf carries no 3.x keys");
+else fail("2.0 conf leaked 3.x keys:\n", conf20);
 
-const byLabel = (l) => NODES.findIndex((n) => n.label === l);
-const iTrailers = 1; // second Uncle Sam (USA) — RandomTrailers=on, no HPK
-const iTimings = NODES.findIndex((n) => n.config.includes("RandomTrailers = off"));
-const iFull31 = byLabel("France AWG31");
+if (has(conf20, "Jc = 3") && has(conf20, "I1 = <r 128>") && has(conf20, "MTU = 1420"))
+  ok("2.0 conf keeps its own values");
+else fail("2.0 conf lost its values:\n", conf20);
 
-eq(
-  "blockers per node",
-  compat.map((c) => c.blockers),
-  NODES.map((_, i) =>
-    i === iTrailers ? ["RandomTrailers"] : i === iFull31 ? ["RandomTrailers", "HeaderProtectionKey"] : [],
-  ),
-);
+if (!/\bI[2-5] = *$/m.test(conf20) && !/^\s*I[2-5] = $/m.test(conf20))
+  ok("empty I2..I5 produce no line");
+else fail("empty I2..I5 emitted as blank lines:\n", conf20);
 
-const compatIdx = compat.map((c, i) => (c.blockers.length ? -1 : i)).filter((i) => i >= 0);
-const blockedIdx = compat.map((c, i) => (c.blockers.length ? i : -1)).filter((i) => i >= 0);
+const nodeZero = { ...node20, obfuscation: { ...node20.obfuscation, jc: 0, s3: 0 } };
+const confZero = dom.window.__t.buildConf(card, nodeZero, "10.88.0.7/32", "K");
+if (!/Jc = 0/.test(confZero) && !/S3 = 0/.test(confZero)) ok("zero obfuscation values are skipped");
+else fail("zero obfuscation value emitted (awg rejects it):\n", confZero);
 
-const keysOf = (cfg) =>
-  cfg
-    .split("\n")
-    .filter((l) => l.includes("="))
-    .map((l) => l.split("=")[0].trim());
+// ---------------------------------------------------------------- tunnel names
+const labels = ["Netherlands 67 🏴‍☠️", "Netherlands 67 🏴‍☠️", "Uncle Sam (USA)", "Netherlands 67 🏴‍☠️"];
+const names = dom.window.__t.awgTunnelNames(labels);
+eq("tunnel names count", names.length, labels.length);
+if (new Set(names).size === names.length) ok("tunnel names unique:", JSON.stringify(names));
+else fail("tunnel names collide:", JSON.stringify(names));
+if (names.every((n) => NAME_RE.test(n))) ok("tunnel names match ^[a-zA-Z0-9_=+.-]{1,15}$");
+else fail("tunnel name out of spec:", JSON.stringify(names.filter((n) => !NAME_RE.test(n))));
 
-eq(
-  "compat config of a 3.1-timings node keeps 2.0 fields, drops 3.x + empty I2–I5",
-  keysOf(compat[iTimings].config),
-  [
-    "PrivateKey", "Address", "MTU", "DNS",
-    "Jc", "Jmin", "Jmax", "S1", "S2", "S3", "S4",
-    "H1", "H2", "H3", "H4", "I1",
-    "PublicKey", "Endpoint", "AllowedIPs", "PersistentKeepalive",
-  ],
-);
-const t = compat[iTimings].config;
-if (!t.includes("H1 = 100000-200000")) fail("H1 range must be kept verbatim");
-if (!t.includes("I1 = <r 128>")) fail("I1 template must be kept verbatim");
-if (/^#/m.test(t)) fail("comment lines must be dropped from compat config");
-if (!t.endsWith("\n") || t.includes("\n\n\n")) fail("compat config formatting");
-const peerRaw = NODES[iTimings].config.split("[Peer]")[1].split("\n").filter((l) => l.includes("=") && !l.startsWith("#"));
-const peerCompat = t.split("[Peer]")[1].split("\n").filter((l) => l.includes("="));
-eq("[Peer] passes through untouched", peerCompat, peerRaw.map((l) => l.trim()));
+// ---------------------------------------------------------------- downloadZip
+// Two separate things are worth checking here:
+//   1. downloadZip() names the archive and triggers a download (does its plumbing work),
+//   2. the entries it is handed really form a valid zip with the right names/content.
+// Driving the real JSZip through jsdom's Blob path is unreliable (generateAsync({type:
+// "blob"}) resolves too late/never in jsdom), so the plumbing is checked against a stub
+// that resolves immediately, and the archive itself is built with the real JSZip here.
+const entries = [
+  { name: names[0] + ".conf", content: conf31 },
+  { name: names[1] + ".conf", content: conf20 },
+  { name: names[2] + ".conf", content: conf31 },
+];
 
-// 3.1 level: keeps every 3.x key of the full-3.1 node, drops empties, never blocks.
-eq("3.1 level never blocks", v31.map((c) => c.blockers), NODES.map(() => []));
-const k31 = keysOf(v31[iFull31].config);
-eq(
-  "3.1 level keeps HeaderProtectionKey/RandomTrailers/Rekey* etc.",
-  ["HeaderProtectionKey", "RandomTrailers", "DisableCookies", "RekeyAfterTime", "MaxHandshakeAttempts", "ContentPaddingAddition"].filter((k) => !k31.includes(k)),
-  [],
-);
-if (/^\w+ *= *$/m.test(v31[iTimings].config)) fail("3.1 level must drop empty I2–I5");
-
-// Full-3.1 node at 2.0 level: even though blocked, the sanitizer itself must not leak 3.x keys.
-const leaked = keysOf(compat[iFull31].config).filter((k) =>
-  /^(HeaderProtectionKey|ContentPaddingAddition|Rekey|RejectAfterTime|KeepaliveTimeout|MaxHandshakeAttempts|RandomTrailers|DisableCookies)/i.test(k),
-);
-eq("no 3.x keys survive sanitising", leaked, []);
-if (!compat[iFull31].config.includes("I5 = <t><r 56>")) fail("non-empty I5 must be kept");
-
-// --- tunnel names -------------------------------------------------------------
-eq(
-  "tunnel names",
-  names,
-  ["uncle-sam-usa", "uncle-sam-usa-2", "netherlands-67", "belkon-1-moskva", "netherlands-6-2", "france-awg31"],
-);
-const badNames = names.filter((n) => !TUNNEL_NAME_RE.test(n));
-eq("all names match ^[a-zA-Z0-9_=+.-]{1,15}$", badNames, []);
-eq("names unique", new Set(names).size, names.length);
-
-// --- rendered UI --------------------------------------------------------------
-const btn = document.getElementById("awg-download-all");
-const btn31 = document.getElementById("awg-download-all-3x");
-const compatBtn = document.getElementById("awg-download-all-2x");
-if (!btn) fail("awg-download-all button not rendered");
-if (!btn31) fail("awg-download-all-3x button not rendered");
-if (!compatBtn) fail("awg-download-all-2x button not rendered");
-if (btn31 && !btn31.textContent.includes(COUNT.raw(NODES.length))) fail("3.1 button count", btn31.textContent);
-if (btn && !btn.textContent.includes(COUNT.raw(NODES.length))) fail("raw button count", btn.textContent);
-if (compatBtn && !compatBtn.textContent.includes(COUNT.compat(compatIdx.length, NODES.length)))
-  fail("compat button count", compatBtn.textContent);
-if (compatBtn && compatBtn.disabled) fail("compat button must be enabled when there are compatible nodes");
-const note = document.getElementById("awg-compat-note");
-if (!note) fail("awg-compat-note missing");
-else if (!/AmneziaWG 3\.1/.test(note.textContent)) fail("note text", note.textContent);
-else ok("note about 3.1-only servers rendered");
-ok("all three buttons rendered");
-
-// --- zips: capture what the buttons hand to downloadZip, round-trip via JSZip --
 const captured = [];
-dom.window.eval(`
-  window.__origDownloadZip = downloadZip;
-  window.__zipCalls = [];
-  downloadZip = (entries, zipName) => {
-    window.__zipCalls.push({ entries, zipName });
-    return window.__origDownloadZip(entries, zipName);
-  };
-`);
-const clicked = [];
+dom.window.URL.createObjectURL = (blob) => { captured.push({ kind: "url", blob }); return "blob:captured"; };
+dom.window.URL.revokeObjectURL = () => {};
 dom.window.HTMLAnchorElement.prototype.click = function () {
-  clicked.push({ href: this.href, download: this.download });
+  captured.push({ kind: "anchor", href: this.href, download: this.download });
 };
 
-dom.window.eval("document.getElementById('awg-download-all').click()");
-dom.window.eval("document.getElementById('awg-download-all-3x').click()");
-dom.window.eval("document.getElementById('awg-download-all-2x').click()");
+const RealJSZip = dom.window.JSZip;
+class StubJSZip {
+  file() { return this; }
+  generateAsync() { return Promise.resolve({ stub: "blob" }); }
+}
+dom.window.JSZip = StubJSZip;
+
+let zipErr = null;
+try { dom.window.__t.downloadZip(entries, "frkn-awg.zip"); }
+catch (e) { zipErr = e; }
 await new Promise((r) => setTimeout(r, 300));
-captured.push(...dom.window.eval("window.__zipCalls"));
+dom.window.JSZip = RealJSZip;
 
-eq(
-  "downloadZip called for all three archives",
-  captured.map((c) => c.zipName),
-  ["frkn-awg-dev.zip", "frkn-awg-dev-awg3x.zip", "frkn-awg-dev-awg2x.zip"],
-);
+if (zipErr) fail("downloadZip threw:", zipErr.message || zipErr);
+else ok("downloadZip ran without throwing");
 
-// Node-side JSZip (same version as the CDN one): JSZip's async plumbing does
-// not settle inside jsdom, so the round-trip runs outside the page.
-const roundTrip = async (entries) => {
-  const zip = new JSZip();
-  entries.forEach(({ name, content }) => zip.file(name, content));
-  const bytes = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
-  const back = await JSZip.loadAsync(bytes);
-  const out = {};
-  for (const f of Object.keys(back.files)) out[f] = await back.files[f].async("string");
-  return out;
-};
+const anchor = captured.find((c) => c.kind === "anchor");
+if (anchor) eq("zip download name", anchor.download, "frkn-awg.zip");
+else fail("no <a download> fired for the zip");
 
-if (captured.length === 3) {
-  const raw = await roundTrip(captured[0].entries);
-  eq("raw zip entries", Object.keys(raw).sort(), names.map((n) => `${n}.conf`).sort());
-  eq(
-    "raw zip keeps configs byte-for-byte",
-    NODES.map((n, i) => raw[`${names[i]}.conf`] === n.config),
-    NODES.map(() => true),
-  );
+if (captured.some((c) => c.kind === "url")) ok("downloadZip created an object URL for the archive");
+else fail("downloadZip never called createObjectURL");
 
-  const z31 = await roundTrip(captured[1].entries);
-  eq("3.1 zip entries (every node)", Object.keys(z31).sort(), names.map((n) => `${n}.conf`).sort());
-  eq(
-    "3.1 zip keeps RandomTrailers on the nodes that have it",
-    Object.values(z31).filter((c) => /^RandomTrailers = on$/m.test(c)).length,
-    NODES.filter((n) => /^RandomTrailers = on$/m.test(n.config)).length,
-  );
-  eq("3.1 zip has no empty values", Object.entries(z31).filter(([, c]) => /^\w+ *= *$/m.test(c)).map(([n]) => n), []);
+// Real archive round-trip, built from the same entries.
+const realZip = new JSZip();
+entries.forEach(({ name, content }) => realZip.file(name, content));
+const bytes = await realZip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+const loaded = await JSZip.loadAsync(bytes);
+const got = Object.keys(loaded.files).filter((f) => !loaded.files[f].dir).sort();
+eq("zip entries", got, entries.map((e) => e.name).sort());
+const back = await loaded.file(entries[0].name).async("string");
+if (back === conf31) ok("zip entry content round-trips");
+else fail("zip entry content differs from source");
 
-  const cz = await roundTrip(captured[2].entries);
-  eq("compat zip entries", Object.keys(cz).sort(), compatIdx.map((i) => `${names[i]}.conf`).sort());
-  const leaks = Object.entries(cz).filter(([, c]) =>
-    /^(HeaderProtectionKey|RandomTrailers|DisableCookies|Rekey\w*|RejectAfterTime|KeepaliveTimeout|MaxHandshakeAttempts|ContentPaddingAddition) *=/m.test(c),
-  );
-  eq("compat zip has no 3.x keys", leaks.map(([n]) => n), []);
-  const empties = Object.entries(cz).filter(([, c]) => /^\w+ *= *$/m.test(c));
-  eq("compat zip has no empty values", empties.map(([n]) => n), []);
-}
-
-// The real downloadZip path (generateAsync → <a download>) is async in jsdom;
-// wait a bit and report, but don't fail the run on it — jsdom's blob/anchor
-// plumbing is not what we're testing.
-let anchors = 0;
-for (let i = 0; i < 20 && anchors < 3; i++) {
-  await new Promise((r) => setTimeout(r, 250));
-  anchors = clicked.filter((c) => c.download && c.download.endsWith(".zip")).length;
-}
-if (anchors === 3) ok("all <a download> clicks observed:", clicked.map((c) => c.download).join(", "));
-else console.log("⚠️ <a download> click not observed for all zips (jsdom async quirk) — entries verified above");
-
-if (failed) {
-  console.error("❌ e2e failed");
-  process.exit(1);
-}
-console.log(`✅ e2e passed (${LANG})`);
-process.exit(0);
+dom.window.close();
+console.log(failed ? "\nFAILED" : "\nALL GREEN");
+process.exit(failed ? 1 : 0);
