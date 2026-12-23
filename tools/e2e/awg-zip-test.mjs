@@ -79,7 +79,7 @@ const dom = new JSDOM(cleanHtml, {
       if (u.pathname === "/promocode/validate") return resp({ valid: true });
       return { ok: false, status: 404, json: async () => null, text: async () => "" };
     };
-    window.QRCode = { toCanvas: () => {} };
+    window.QRCode = { toCanvas: () => Promise.resolve() };
     window.HTMLElement.prototype.scrollIntoView = function () {};
     try {
       window.localStorage.setItem("__t", "1");

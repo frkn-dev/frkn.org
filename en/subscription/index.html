@@ -7527,15 +7527,16 @@
           return;
         }
 
-        const clients = vpnClients[selectedOs].clients.filter((client) => {
-          if (selectedProtocol === "hysteria2" && client.id === "dopamine") {
-            return false;
-          }
-          return isProtocolSupportedByClient(
+        // Dopamine speaks Hysteria2 (configType `txt` is the generic subscription
+        // feed), so it stays in the list for every protocol. The old hysteria2
+        // carve-out made the cabinet claim "Dopamine does not support Hysteria2"
+        // while the app does — removed 23.12.
+        const clients = vpnClients[selectedOs].clients.filter((client) =>
+          isProtocolSupportedByClient(
             selectedProtocol,
             client.configType,
-          );
-        });
+          ),
+        );
 
         if (clients.length === 0) {
           options.innerHTML = `<div class="small">No suitable clients for the selected protocol.</div>`;
